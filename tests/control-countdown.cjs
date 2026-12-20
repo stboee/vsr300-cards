@@ -31,7 +31,10 @@ const checks=[];async function check(name,fn){await fn();checks.push(name);}
   c._hass.callService=async(...a)=>calls.push(a);c._render=()=>{};
   const fireField=Control.getConfigForm().schema.find(s=>s.name==='entities').schema.find(f=>f.name===role);
   assert.deepEqual(Array.from(fireField.selector.entity.filter.domain),['number','sensor']);
-  assert.match(c.config.entities[role],/^sensor\./);
+  assert.match(c.config.entities[role],/^number\./);
+  const sensor='sensor.systemair_save_fireplace_mode_duration';
+  c.setConfig({...c.config,entities:{...c.config.entities,[role]:sensor}});
+  c._hass.states[sensor]={state:'8',attributes:{unit_of_measurement:'min'}};
   assert.doesNotMatch(c._durationPanel(),/data-number-form|data-save-start/);
   assert.match(c._durationPanel(),/data-action="fireplace"/);
   await c._commitDuration(role,true);assert.equal(calls.length,0);

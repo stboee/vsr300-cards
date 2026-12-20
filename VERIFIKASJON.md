@@ -1,3 +1,37 @@
+# Verifikasjon – 1.9.0 – 2026-12-20
+
+## Grunnlag
+
+Vedlikeholderens HA 2026.12.3 med Systemair Modbus 2.1.0 viste **100 %**
+vekslerpådrag, **74,9 %** beregnet temperaturvirkningsgrad og **8,0 °C** beregnet
+avkasttemperatur. På begge beregnede sensorer var `reheater_active` false og
+`reheater_output_percent` 0,0. Dette bekrefter entiteter og attributter i en
+HA-avlesning, ikke en fysisk virkningsgrad eller målt avkasttemperatur.
+
+## Gjennomført lokalt – 1.9.0
+
+- `node --check vsr300-cards.js` og 23 kontroller med simulerte HA-tilstander:
+  `node tests/control-countdown.cjs` (10), `node tests/free-cooling.cjs` (7)
+  og `node tests/save-210.cjs` (6).
+- Samme pådrag og virkningsgrad som i HA-utdraget, kombinert med simulerte
+  temperaturer og luftmengder. Kontrollert uavhengige verdier, fraværende
+  koblinger, manglende attributter, ettervarme og ubalanse samtidig, nullgrense
+  og stillestående vifter. Lik luftmengde utløser ikke ubalanse ved grense 0.
+- Simulerte timevalg: kl. 09:00 og 20:59 avvist uten HA-kall, kl. 21:00, 23:59,
+  00:00 og 08:59 godkjent. Også testet endring av bare minutt i ugyldig time.
+- Chromium med alle fire YAML-eksemplene, simulert HA og lokale tjenestekall:
+  320, 390 og 680 px for forklaringskortet, mørkt og lyst tema, historikkhandling
+  med riktig entitets-ID, tastet frikjølingstid og feilmelding ved 340 px.
+  Kontrollert stopp og gjenopptak av både vifte- og kanalanimasjon.
+- Cockpit krever minst to ulike, eksisterende obligatoriske entiteter og at
+  alle slike entiteter er `unavailable`. Det er en vurdering av tilgjengelighet
+  i HA, ikke en direkte diagnose av IAM, Modbus eller fysisk viftedrift.
+
+Den nye kortversjonen er ikke testet mot et fysisk aggregat eller i en aktiv
+HA-installasjon. Ingen endringer i lokal HA-konfigurasjon eller Modbus-trafikk.
+
+---
+
 # Verifikasjon – 1.8.0 – 2026-11-25
 
 ## Gjennomført lokalt – 1.8.0

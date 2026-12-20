@@ -1,6 +1,9 @@
-# Free-cooling candidate / Frikjølingskandidat — 1.7.0
+# Free-cooling candidate / Frikjølingskandidat — 1.9.0
 
 ## English
+
+In Settings, both start and end must be within 21:00–08:59 (Systemair Modbus 2.1.0).
+The candidate assessment uses the actual reported times, never unsaved edits.
 
 Status og forklaringer calculates free-cooling candidacy in the browser from
 the selected integration entities and one existing Home Assistant Statistics
@@ -103,6 +106,9 @@ The maximum sensor remains required for the calculated assessment. Reported
 statuses can still be viewed separately without a complete assessment.
 
 ## Norsk
+
+Systemair Modbus 2.1.0 godtar start og slutt mellom 21:00 og 08:59 i Innstillinger.
+Kandidatvurderingen bruker rapporterte tider, ikke ulagrede endringer.
 
 Frikjølingskandidaten beregnes nå i **Status og forklaringer**, med
 integrasjonens verdier og én lokal HA-statistikksensor for rullerende døgnmaks.

@@ -1,4 +1,4 @@
-# Status og forklaringer – 1.7.1
+# Status og forklaringer – 1.9.0
 
 Det tredje kortet i samme pakke som SVG og Kontrollpanel:
 
@@ -6,10 +6,43 @@ Det tredje kortet i samme pakke som SVG og Kontrollpanel:
 type: custom:vsr300-explanations-card
 ```
 
-Oppdater pakken gjennom HACS, last nettlesersiden helt på nytt og legg til
+Oppdater pakken gjennom Markedsplassen eller HACS, last nettlesersiden helt på nytt og legg til
 **Systemair Status og forklaringer** fra kortvelgeren. De to andre kortene
 beholder eksisterende oppsett. Et komplett eksempel ligger i
 [03-Status-og-forklaringer.yaml](examples/03-Status-og-forklaringer.yaml).
+
+## Veksler
+
+Velg disse tre sensorene fra **samme** SAVE-aggregat i forklaringskortet:
+
+| Rolle | Hva vises? |
+|---|---|
+| `recovery_output` | Varmegjenvinner – utgang. Bruk den samme kilden som i Cockpit. |
+| `recovery_efficiency` | Varmegjenvinning – virkningsgrad (beregnet), fra Systemair Modbus 2.1.0. |
+| `exhaust_temperature` | Beregnet avkasttemperatur, fra samme integrasjon. |
+
+Ved oppdatering legger du selv til de to siste i **Entitetskoblinger**. Feltet
+viser for eksempel **100 % pådrag** og **74,9 % virkningsgrad**. Trykk for å se
+beregningsforhold, beregnet avkasttemperatur og grunnlagsverdier. Trykk på en
+rad for å åpne HA-historikken. Cockpit viser fortsatt kun pådraget.
+
+Integrasjonen beregner temperaturvirkningsgrad som
+`100 × (tilluft − ute) / (avtrekk − ute)`. Ved differanse avtrekk − ute ≤ 0,5 °C
+eller resultat utenfor 0–100 % kan verdien bli ukjent. Avkasttemperaturen
+beregnes som `avtrekk + ute − tilluft`, forutsatt like luftmassestrømmer.
+Ingen av disse to verdiene er en direkte måling.
+
+Prikken i feltet beskriver beregningsforholdene. Forklaringen viser årsaken:
+
+- **Grønn:** Begge beregningene og temperaturene finnes. Begge estimerte
+  luftmengder er positive og tilnærmet like. Ettervarme er rapportert av
+  med 0 % pådrag, også i `reheater_active` og `reheater_output_percent` på
+  begge sensorene. Dette er ikke en bekreftelse på fysisk balanse.
+- **Oransje:** Status, pådrag eller sensorattributter tyder på ettervarme,
+  eller estimert ubalanse når grensen. Ettervarme kan gi for høy virkningsgrad
+  og for lav beregnet avkasttemperatur. Begge årsaker vises hvis de sammenfaller.
+- **Grå:** Utilstrekkelig grunnlag, for eksempel manglende data eller begge
+  vifter uten estimert luftmengde. Kjente advarsler har forrang.
 
 ## Frikjølingskandidat i 1.7.0
 
@@ -27,9 +60,9 @@ Bytt til dine entiteter og tøm valgfrie felt du ikke bruker.
 
 - **Vis overskrift:** på som standard for dette kortet. Tittel kan endres.
 - **Vis entitets-ID-er i forklaringene:** valgfri kildevisning under verdiene.
-- **Grense for markering av estimert ubalanse:** 15 m³/h som standard. Grønn
-  markering betyr at differansen mellom luftmengdeestimatene er mindre enn
-  grensen; det er ikke en måling av fysisk balanse eller trykk.
+- **Grense for markering av estimert ubalanse:** Balanse og Veksler bruker samme grense
+  (standard 15 m³/h). Et absolutt avvik på minst grensen markeres. Ved 0 markeres
+  alle avvik unntatt lik luftmengde. Sammenligningen bruker hele m³/h.
 - Statusfeltene vises i tre kolonner, også på mobil. Teksten kan brytes over
   flere linjer og beholder samme skriftstørrelse.
 
@@ -146,6 +179,14 @@ Fra 1.7.0 kreves ikke den gamle kandidat-sensoren. Følg
 Behold døgnmaks-sensoren og alle øvrige funksjoner som fortsatt brukes.
 
 ## English quick guide
+
+In **Veksler**, use Heat exchanger output for `recovery_output`. Bind
+`recovery_efficiency` and `exhaust_temperature` to the two calculated sensors
+from the same unit. Tap the tile for the assessment and a row for HA history.
+Green means the reported conditions are favourable, amber indicates reheating
+or unequal estimated flows, and grey means insufficient data. Neither estimate
+is a direct measurement. Heating can overstate efficiency and understate exhaust
+temperature. The card uses the integration's values directly.
 
 Add **Systemair Status og forklaringer** after updating the existing HACS
 package. Configure every entity you use in the native visual editor; clear

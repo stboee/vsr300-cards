@@ -1,5 +1,5 @@
 # VSR300 – Cockpit / SVG
-# Referanseoppsett for v1.8.0 – 2026-11-25
+# Referanseoppsett for v1.9.0 – 2026-12-20
 # VIKTIG: Kontroller alle entitets-ID-er under entities: og tilpass dem til din egen HA.
 # Navnene nedenfor er eksempler fra referanseoppsettet. Tøm valgfrie felt du ikke bruker.
 type: custom:vsr300-svg-card

@@ -1,4 +1,4 @@
-# Entitetskart – kortpakke 1.8.0
+# Entitetskart – kortpakke 1.9.0
 
 Startkoblingene er eksempler fra én installasjon. Velg dine entiteter i hvert
 korts grafiske editor. Lagrede koblinger er autoritative; tømte felt blir ikke
@@ -51,7 +51,7 @@ fylt automatisk. Ingen HA-entiteter slettes av kortpakken.
 | `away_button` | `button.systemair_save_borte` |
 | `holiday_button` | `button.systemair_save_ferie` |
 | `countdown` | `sensor.systemair_save_countdown_mode_time` |
-| `fireplace_duration` | `sensor.systemair_save_fireplace_mode_duration` for avlesning; velg din **Peis – varighet** (`number`) for redigering. |
+| `fireplace_duration` | `number.loft_systemair_vsr_300_save_peis_varighet` (Peis – varighet) |
 | `boost_duration` | `number.systemair_save_oppfriskning_varighet` |
 | `party_duration` | `number.systemair_save_party_varighet` |
 | `away_duration` | `number.systemair_save_borte_varighet` |
@@ -97,6 +97,8 @@ fylt automatisk. Ingen HA-entiteter slettes av kortpakken.
 | `regulation_mode` | `sensor.systemair_save_regulering` |
 | `active_season` | `sensor.systemair_save_aktiv_sesong` |
 | `recovery_output` | `sensor.systemair_save_varmegjenvinning` |
+| `recovery_efficiency` | `sensor.loft_systemair_vsr_300_save_varmegjenvinning_virkningsgrad_beregnet` |
+| `exhaust_temperature` | `sensor.systemair_save_beregnet_avkasttemperatur` |
 | `legacy_triac` | `sensor.systemair_save_triac_control_signal` |
 | `legacy_eco` | `binary_sensor.systemair_save_oko_funksjon_aktiv` |
 | `pressure_guard_active` | `binary_sensor.systemair_save_trykkvakt_aktiv` |
@@ -137,13 +139,18 @@ Cockpits filterkoblinger, varsler og grafikk beholdes.
 Modusvarigheter bruker Kontrollpanelets eksisterende fem koblinger. Egne
 navn flyttes ikke automatisk fra et annet kort. Fra 1.8.0 støtter
 `fireplace_duration` både `number` og `sensor` i Kontrollpanel. Velg
-tallentiteten fra Systemair Modbus 2.0.0 for Lagre og Lagre og start. En
+tallentiteten fra Systemair Modbus 2.1.0 for Lagre og Lagre og start. En
 sensorkobling gir fortsatt avlesning, Start og Lukk. Se [modusvarigheter](SETTINGS.md).
 
 Veksler krever `recovery_output` i forklaringskortet. Velg samme entitet som i
 Cockpit når begge brukes. Tom kobling, manglende entitet og utilgjengelig
 verdi skilles. 100 % er pådrag, ikke virkningsgrad. Pådrag og aktiv-status
 er ulike signaler. Klikk på verdirader åpner valgt HA-entitet.
+
+I 1.9.0 velger du også `recovery_efficiency` og `exhaust_temperature`
+under **Entitetskoblinger** i et eksisterende forklaringskort. Bruk beregnede
+verdier fra samme SAVE-enhet. Begge har attributtene `reheater_active` og
+`reheater_output_percent`. Se [Veksler](EXPLANATIONS.md#veksler).
 
 Frikjølingskandidaten beregnes i forklaringskortet fra disse kildene.
 Den tidligere `free_cooling_diagnosis`-koblingen ignoreres. Døgnmaks er fortsatt

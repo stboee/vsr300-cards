@@ -1,4 +1,4 @@
-/* VSR300 custom cards · version 1.8.0 · 2026-11-25
+/* VSR300 custom cards · version 1.9.0 · 2026-12-20
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 stboee
  * Based on Systemair SVG / Kontrollpanel 4.8.1.
@@ -8,7 +8,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '1.8.0';
+  const VERSION = '1.9.0';
   const FIELD = (key, label, domain, defaultId, extra = {}) => ({ key, label, domain, defaultId, ...extra });
   const SVG_FIELDS = [
     FIELD('mode', 'Rapportert driftsmodus', 'sensor', 'sensor.systemair_save_modus'),
@@ -51,7 +51,7 @@
     FIELD('away_button', 'Borte-knapp', 'button', 'button.systemair_save_borte'),
     FIELD('holiday_button', 'Ferie-knapp', 'button', 'button.systemair_save_ferie'),
     FIELD('countdown', 'Rapportert resttid (sekunder)', 'sensor', 'sensor.systemair_save_countdown_mode_time', { optional: true }),
-    FIELD('fireplace_duration', 'Innstilt Ildsted-varighet (min)', ['number', 'sensor'], 'sensor.systemair_save_fireplace_mode_duration', { optional: true, group: 'Innstilte varigheter' }),
+    FIELD('fireplace_duration', 'Innstilt Ildsted-varighet (min)', ['number', 'sensor'], 'number.loft_systemair_vsr_300_save_peis_varighet', { optional: true, group: 'Innstilte varigheter' }),
     FIELD('boost_duration', 'Innstilt Boost-varighet (min)', 'number', 'number.systemair_save_oppfriskning_varighet', { optional: true, group: 'Innstilte varigheter' }),
     FIELD('party_duration', 'Innstilt Party-varighet (timer)', 'number', 'number.systemair_save_party_varighet', { optional: true, group: 'Innstilte varigheter' }),
     FIELD('away_duration', 'Innstilt Borte-varighet (timer)', 'number', 'number.systemair_save_borte_varighet', { optional: true, group: 'Innstilte varigheter' }),
@@ -141,6 +141,9 @@
     button.active{border:2px solid var(--accent);background:linear-gradient(135deg,var(--tint),transparent)}
     button:focus-visible{outline:3px solid var(--primary-color,#03a9f4);outline-offset:2px}button:disabled{opacity:.45;cursor:not-allowed}
     .error{background:rgba(239,68,68,.13);color:var(--error-color,#ef4444);font-size:14px;padding:12px;border-radius:12px;margin:8px 0}.error:empty{display:none}
+    .svg-wrap[data-unavailable]{opacity:.55;filter:grayscale(.8)}
+    .unit-offline{display:flex;align-items:center;justify-content:center;gap:8px;background:#78350f;color:#fff7ed;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:600;line-height:1.4;margin-bottom:8px}
+    .unit-offline ha-icon{--mdc-icon-size:22px;color:inherit;flex:none}
     .svg-wrap[data-animation="off"] .duct-flow,.svg-wrap[data-animation="off"] .fan-blade{animation:none!important}
     @media(prefers-reduced-motion:reduce){.svg-wrap[data-animation="auto"] .duct-flow,.svg-wrap[data-animation="auto"] .fan-blade{animation:none!important}}
   `;
@@ -248,7 +251,14 @@
         if (this._countdownInterval === undefined) this._countdownInterval = setInterval(() => this._updateCountdown(), 1000);
       } else this._stopCountdownTimer();
     }
-    _diagram() {
+    _unitUnavailable() {
+      // No dedicated connectivity sensor. Ignore local inputs and require a
+      // consensus across distinct, present SAVE entities, not just a lost probe.
+      const ids = new Set(SVG_FIELDS.filter(field => !field.optional)
+        .map(field => this._config.entities[field.key]).filter(id => id && this._hass.states[id]));
+      return ids.size >= 2 && [...ids].every(id => this._hass.states[id].state === 'unavailable');
+    }
+    _diagram(unavailable = false) {
       const states = this._hass.states || {}, e = this._config.entities;
 const clean = v => v === undefined || v === null || String(v).trim() === '' || v === 'unknown' || v === 'unavailable' ? '-' : v;
 const num = (id, unit = '', decimals = 0) => {
@@ -330,7 +340,7 @@ const action = role => this._entityActionAttributes(role);
 const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class="entity-hit" x="${x}" y="${y}" width="260" height="${height}" rx="16"/>${content}</g>`;
 
   return `
-    <div class="svg-wrap" data-animation="${this._config.animation}">
+    <div class="svg-wrap" data-animation="${unavailable ? 'off' : this._config.animation}"${unavailable ? ' data-unavailable' : ''}>
       <svg role="group" aria-label="Systemair prosessillustrasjon med klikkbare verdier" class="systemair-svg" viewBox="0 -250 1300 1255" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="panelBg" x1="0" y1="0" x2="1" y2="1">
@@ -639,28 +649,30 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     </div>
   `;
     }
-    _alarmLines(states, entities) {
+    _alarmLines(states, entities, unavailable) {
       const rows = [];
       const add = (key, label, level) => rows.push(`<div class="filter-status filter-${level}" data-alarm="${key}" ${this._entityActionAttributes(key) || 'role="status"'}><span role="status">${escape(label)}</span></div>`);
       for (const [key, label] of [['alarm_a', 'A-alarm'], ['alarm_b', 'B-alarm'], ['alarm_c', 'C-alarm']]) {
         if (!entities[key]) continue;
         const active = binary(states, entities[key]);
         if (active === true) add(key, `⚠ ${label} aktiv – kontroller aggregatets alarmliste`, 'alarm');
-        else if (active === null) add(key, `? ${label} – status ukjent`, 'unknown');
+        else if (!unavailable && active === null) add(key, `? ${label} – status ukjent`, 'unknown');
       }
       const alarm = binary(states, entities.filter_alarm), warning = binary(states, entities.filter_warning);
       if (alarm === true) add('filter_alarm', '⚠ Filteralarm – bytt filtre', 'alarm');
       if (warning === true) add('filter_warning', '⚠ Filtervarsel – planlegg filterskift', 'warning');
-      if (alarm !== true && warning !== true && (alarm === null || warning === null)) add('filter_unknown', '? Filterstatus ukjent', 'unknown');
+      if (!unavailable && alarm !== true && warning !== true && (alarm === null || warning === null)) add('filter_unknown', '? Filterstatus ukjent', 'unknown');
       return rows.join('');
     }
     _render() {
       const states = this._hass.states || {}, e = this._config.entities;
-      const freeUnknown = binary(states, e.free_cooling_active) === null;
+      const unavailable = this._unitUnavailable();
+      const freeUnknown = !unavailable && binary(states, e.free_cooling_active) === null;
+      const notice = unavailable ? '<div class="unit-offline" role="status"><ha-icon icon="mdi:lan-disconnect" aria-hidden="true"></ha-icon>Aggregatet er utilgjengelig i Home Assistant</div>' : '';
       const focused = this.shadowRoot.activeElement, role = focused?.dataset.entityRole;
       const focusIndex = role ? Array.from(this.shadowRoot.querySelectorAll('[data-entity-role]')).filter(el => el.dataset.entityRole === role).indexOf(focused) : -1;
-      this.shadowRoot.innerHTML = `<style>${SHARED_STYLE}${SVG_ACTION_STYLE}</style>${this._heading()}${this._diagram()}
-        ${this._alarmLines(states, e)}${this._missingNotice()}
+      this.shadowRoot.innerHTML = `<style>${SHARED_STYLE}${SVG_ACTION_STYLE}</style>${this._heading()}${notice}${this._diagram(unavailable)}
+        ${this._alarmLines(states, e, unavailable)}${this._missingNotice()}
         ${freeUnknown ? '<div class="notice" role="status">Frikjølingsstatus ukjent.</div>' : ''}`;
       this._updateCountdown();
       if (focusIndex >= 0) Array.from(this.shadowRoot.querySelectorAll('[data-entity-role]')).filter(el => el.dataset.entityRole === role)[focusIndex]?.focus({ preventScroll: true });
@@ -705,7 +717,7 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     .status-button .kind,.setting-sub,.reported,.draft-note,.values .source,.readout span,.duration-readonly small,.info-button .source{color:var(--vsr-secondary);font-size:13px;line-height:1.4}
     .status-button .kind.state-chip[data-tone=active]{color:var(--vsr-green)}.status-button .kind.state-chip[data-tone=attention]{color:var(--vsr-amber)}
     .status-button ha-icon,.setting-topic ha-icon,.panel-title ha-icon{--mdc-icon-size:26px}
-    .summary{font-weight:600}.values td,.info-table td{border-color:var(--vsr-rule)}
+    .summary{font-weight:600}.values,.info-table{color:var(--vsr-text)}.values td,.info-table td{border-color:var(--vsr-rule)}
     .entity-row{background:transparent;border:0;border-radius:6px;box-shadow:none}.entity-row .entity-value{font-variant-numeric:tabular-nums;font-weight:500}
     @media(hover:hover){button.entity-row:hover{background:var(--vsr-field);box-shadow:none}}
     .explanation-panel,.settings-panel{border-color:var(--vsr-rule)}.explanation-panel h3,.settings-panel h3{font-size:20px}
@@ -855,7 +867,7 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
       const form=super.getConfigForm(),helper=form.computeHelper;
       form.computeHelper=field=>{
         if(field.name==='countdown')return 'Velg samme resttidssensor som i Cockpit. Aktiv modus telles ned lokalt mellom HA-avlesningene.';
-        if(field.name==='fireplace_duration')return 'Velg Peis – varighet (number) fra Systemair Modbus 2.0.0 eller nyere for å redigere. En sensor gir bare avlesning.';
+        if(field.name==='fireplace_duration')return 'Velg Peis – varighet (number) fra Systemair Modbus 2.1.0 for å redigere. En sensor gir bare avlesning.';
         return helper(field);
       };
       return form;
@@ -959,7 +971,7 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
         const sent=this._sentDuration(role);
         content=this._numberControl(role,name+' ('+({min:'minutter',t:'timer',d:'døgn'})[mode.unit]+')',{submitLabel:'Lagre',actions,...(sent?{value:String(sent.value),note:`Sendt ${sent.value} ${mode.unit}. Venter på bekreftet varighet fra HA.`}:{})});
       }else{
-        const explanation=role==='fireplace_duration'&&!this._isNumberRole(role)?'Velg Peis – varighet (number) fra Systemair Modbus 2.0.0 eller nyere i kortets entitetskoblinger for å redigere.':!this._config.entities[role]?'Velg varighetsentiteten i kortets oppsett for å kunne redigere den.':'Varigheten kan ikke redigeres nå. Kontroller entitetens verdi og grenser.';
+        const explanation=role==='fireplace_duration'&&!this._isNumberRole(role)?'Velg Peis – varighet (number) fra Systemair Modbus 2.1.0 i kortets entitetskoblinger for å redigere.':!this._config.entities[role]?'Velg varighetsentiteten i kortets oppsett for å kunne redigere den.':'Varigheten kan ikke redigeres nå. Kontroller entitetens verdi og grenser.';
         content=`<div class="readout duration-readonly"><span>Rapportert varighet</span><button type="button" class="info-button" data-info-role="${role}" data-focus-key="info-${role}" ${this._entity(role)?'':'disabled'}>${escape(this._display(role))}</button><small>${explanation} Start bruker varigheten som allerede ligger i aggregatet.</small></div><div class="duration-actions"><button class="apply duration-start" type="button" data-action="${action}" data-focus-key="start-${role}" ${this._busy||!startAvailable?'disabled':''}>Start</button>${close}</div>`;
       }
       return`<section id="duration-settings" class="settings-panel duration-panel" aria-labelledby="duration-title"><div class="panel-title"><ha-icon icon="${mode.icon}" aria-hidden="true"></ha-icon><h3 id="duration-title">${name} · varighet og start</h3></div>${remaining}${content}${startAvailable?'':'<p class="duration-help">Start er utilgjengelig. Kontroller modusentiteten i kortets oppsett.</p>'}</section>`;
@@ -1037,6 +1049,8 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     FIELD('regulation_mode', 'Reguleringstype', 'sensor', 'sensor.systemair_save_regulering', { optional: true }),
     FIELD('active_season', 'Behovsstyring – sesong', 'sensor', 'sensor.systemair_save_aktiv_sesong', { optional: true }),
     explanationField('recovery_output', { optional: true }),
+    FIELD('recovery_efficiency', 'Beregnet temperaturvirkningsgrad', 'sensor', 'sensor.loft_systemair_vsr_300_save_varmegjenvinning_virkningsgrad_beregnet', { optional: true }),
+    FIELD('exhaust_temperature', 'Beregnet avkasttemperatur', 'sensor', 'sensor.systemair_save_beregnet_avkasttemperatur', { optional: true }),
     FIELD('legacy_triac', 'Eldre TRIAC-råsignal (IR14381)', 'sensor', 'sensor.systemair_save_triac_control_signal', { optional: true }),
     FIELD('legacy_eco', 'Eldre ECO-status (IR2506)', 'binary_sensor', 'binary_sensor.systemair_save_oko_funksjon_aktiv', { optional: true }),
     FIELD('pressure_guard_active', 'Trykkvakt – rapportert funksjon', 'binary_sensor', 'binary_sensor.systemair_save_trykkvakt_aktiv', { optional: true }),
@@ -1196,9 +1210,11 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     "name": "Veksler",
     "title": "Veksler og varmegjenvinning",
     "icon": "mdi:swap-horizontal",
-    "text": "**Vekslerpådrag** er integrasjonens rapporterte pådrag i prosent. **100 % betyr ikke 100 % temperaturvirkningsgrad.**\n\nKortet viser pådrag, temperaturer og frikjølingsstatus hver for seg. Det utleder ikke overført varme i W eller fysisk gjenvinningsgrad fra pådraget.\n\nTilluftstemperaturen kan påvirkes av både veksleren og ettervarmen. Estimerte luftmengder er ikke fysisk målte luftmengder. En temperaturforskjell alene skiller derfor ikke sikkert alle bidragene.\n\nAvkasttemperatur er ikke tilgjengelig som verifisert måling i vårt oppsett. Kortet lager ingen avkasttemperatur eller restvarmeberegning. Verdiene under er grunnlaget for å følge driften, ikke en ny regulator.\n\nVelg integrasjonens Vekslerpådrag (%) i dette kortets entitetskoblinger. Hvis du bruker Cockpit, velg samme entitet i begge kort. Koblingene lagres hver for seg; kortet gjetter ikke en kilde når feltet er tomt.",
+    "text": "**Vekslerpådrag** er styresignalet til varmegjenvinneren. 100 % pådrag betyr ikke at all varmen gjenvinnes.\n\n**Temperaturvirkningsgrad** er andelen av temperaturforskjellen mellom avtrekk og uteluft som tilluften har tatt igjen. Integrasjonen beregner (tilluft − ute) / (avtrekk − ute) × 100 %. Den viser ukjent når avtrekket er høyst 0,5 °C varmere enn uteluften, eller resultatet er utenfor 0–100 %.\n\n**Avkasttemperatur** er beregnet som avtrekk + ute − tilluft. Det forutsetter like luftmassestrømmer. Luftmengdene under er estimater og kan ikke bekrefte fysisk balanse.\n\nTilluften måles etter ettervarmen. Ved oppvarming kan virkningsgraden derfor se for høy ut og avkasttemperaturen for lav.",
     "roles": [
       "recovery_output",
+      "recovery_efficiency",
+      "exhaust_temperature",
       "outdoor_temperature",
       "supply_temperature",
       "extract_temperature",
@@ -1250,6 +1266,14 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     .status-button{min-height:112px;padding:10px 6px;gap:6px;border-radius:18px;overflow-wrap:anywhere}
     .status-button strong{font-size:14px}.status-button .reading{font-size:16px;font-weight:850;line-height:1.3}.status-button .kind{font-size:12px;line-height:1.3;color:var(--secondary-text-color,#9b9b9b)}
     .status-button ha-icon{--mdc-icon-size:28px}.explanation-panel{margin-top:20px;border-top:1px solid var(--divider-color,#636363);padding-top:16px;font-size:15px;line-height:1.55}
+    .assessment{display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:10px;color:var(--vsr-text);background:var(--vsr-muted);border-left:4px solid var(--quality-color,var(--vsr-secondary))}
+    .assessment ha-icon{--mdc-icon-size:22px;color:var(--quality-color,var(--vsr-secondary));flex:none}
+    [data-quality=active]{--quality-color:var(--vsr-green)}
+    [data-quality=attention]{--quality-color:var(--vsr-amber)}
+    .status-button[data-quality]{position:relative}
+    .status-button[data-quality]::after{content:'';position:absolute;right:8px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--quality-color,var(--vsr-secondary));box-shadow:0 0 0 2px var(--vsr-field)}
+    .status-button[data-topic=recovery] .reading{font-size:15px}
+    .status-button[data-topic=recovery] .kind{max-width:100%;font-size:13px;line-height:1.3}
     .explanation-panel[hidden]{display:none}.explanation-panel h3{margin:0 0 8px;font-size:20px}.summary{font-weight:700;margin:0 0 12px}.explanation-panel p{margin:0 0 14px}.explanation-panel ul{padding-left:22px;margin:0 0 14px}
     code{font-size:.9em;overflow-wrap:anywhere}.values{width:100%;border-collapse:collapse;table-layout:fixed;margin:12px 0 16px}.values td{padding:0;border-bottom:1px solid var(--divider-color,#636363);vertical-align:top;overflow-wrap:anywhere}.values .source{display:block;font-weight:400;font-size:12px;color:var(--secondary-text-color,#9b9b9b)}
     .entity-row{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);align-items:start;gap:8px;width:100%;min-height:44px;box-sizing:border-box;margin:0;padding:8px 4px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;line-height:inherit;text-align:left;cursor:default}
@@ -1350,7 +1374,7 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
       form.schema.splice(2, 0, { name: 'show_sources', default: false, selector: { boolean: {} } }, { name: 'balance_tolerance', default: 15, selector: { number: { min: 0, mode: 'box', unit_of_measurement: 'm³/h' } } });
       form.schema.splice(4, 0, ...Object.values(EXTRA_TOPIC_OPTIONS).map(([name, , initial]) => ({ name, default: initial, selector: { boolean: {} } })));
       form.computeLabel = field => ({ show_sources: 'Vis entitets-ID-er i forklaringene', balance_tolerance: 'Grense for markering av estimert ubalanse', ...Object.fromEntries(Object.values(EXTRA_TOPIC_OPTIONS).map(([key, text]) => [key, text])) })[field.name] || label(field);
-      form.computeHelper = field => field.name === 'outdoor_max_24h' ? 'Historikkbasert HA-statistikksensor for kandidatvurderingen. Se installasjonsveiledningen for oppsett. Kortet oppretter ingen døgnsensor.' : ['cooling_start_hour', 'cooling_start_minute', 'cooling_end_hour', 'cooling_end_minute'].includes(field.name) ? 'Velg samme integrasjonsentitet som i Innstillinger. Alle fire tidsverdier trengs for kandidatvurderingen.' : field.name === 'electric_power' ? 'Valgfri faktisk måling, for eksempel Shelly. Brukes ikke i Huslast-beregningen.' : helper(field);
+      form.computeHelper = field => ['recovery_efficiency', 'exhaust_temperature'].includes(field.name) ? 'Velg beregnet verdi fra samme SAVE-aggregat. Bruk Varmegjenvinner – utgang kun for vekslerpådrag.' : field.name === 'outdoor_max_24h' ? 'Historikkbasert HA-statistikksensor for kandidatvurderingen. Se installasjonsveiledningen for oppsett. Kortet oppretter ingen døgnsensor.' : ['cooling_start_hour', 'cooling_start_minute', 'cooling_end_hour', 'cooling_end_minute'].includes(field.name) ? 'Velg samme integrasjonsentitet som i Innstillinger. Alle fire tidsverdier trengs for kandidatvurderingen.' : field.name === 'electric_power' ? 'Valgfri faktisk måling, for eksempel Shelly. Brukes ikke i Huslast-beregningen.' : helper(field);
       return form;
     }
     _visibleTopics() { return EXPLANATION_TOPICS.filter(topic => !EXTRA_TOPIC_OPTIONS[topic.key] || this._config[EXTRA_TOPIC_OPTIONS[topic.key][0]]); }
@@ -1414,23 +1438,59 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
       if (['temperatures_not_reliable', '3'].includes(diagnostic) || binary(s, e.free_cooling_reliable) === false) return { label: 'Temperaturer usikre', tone: 'attention', kind: 'Rapportert diagnostikk' };
       return this._freeCoolingCandidate();
     }
-    _recoveryStatus(){
-      const id=this._config.entities.recovery_output,entity=this._hass.states[id],value=number(this._hass.states,id);
-      const problem=!id?'Velg entitet':!entity?'Entitet ikke funnet':value===null?'Pådrag ukjent':null;
-      return{label:problem||`${value.toFixed(0)} %`,tone:problem?'attention':'neutral',kind:!id||!entity?'Kontroller entitetskobling':'Rapportert pådrag'};
+    _efficiency() {
+      const id = this._config.entities.recovery_efficiency, states = this._hass.states;
+      const value = number(states, id);
+      return id !== this._config.entities.recovery_output && states[id]?.attributes?.unit_of_measurement === '%'
+        && value !== null && value >= 0 && value <= 100 ? value : null;
+    }
+    _recoveryStatus(supply, extract, unbalanced) {
+      const e = this._config.entities, states = this._hass.states;
+      const output = number(states, e.recovery_output);
+      const efficiency = this._efficiency();
+      const exhaust = this._quantity('exhaust_temperature', 'temperature');
+      const validEfficiency = efficiency !== null;
+      const problem = !e.recovery_output ? 'Velg entitet' : !states[e.recovery_output] ? 'Entitet ikke funnet' : output === null ? 'Pådrag ukjent' : null;
+      const label = problem || `${output.toFixed(0)} % pådrag`;
+      const kind = validEfficiency ? `${efficiency.toFixed(1).replace('.', ',')} % virkningsgrad` : 'Virkningsgrad ukjent';
+
+      // Treat any evidence of heating conservatively. A missing/null attribute
+      // must never count as an explicit false or a zero-percent output.
+      const attributes = [e.recovery_efficiency, e.exhaust_temperature].map(id => states[id]?.attributes);
+      const heater = number(states, e.heater_output);
+      const active = binary(states, e.heater_active);
+      const heating = active === true || heater > 0 || attributes.some(a =>
+        a?.reheater_active === true || a?.reheater_output_percent > 0);
+      const confirmedOff = active === false && heater === 0 && attributes.every(a =>
+        a?.reheater_active === false && a?.reheater_output_percent === 0);
+      const warnings = [];
+      if (heating) warnings.push('Ettervarme aktiv – virkningsgraden kan være for høy og beregnet avkasttemperatur for lav.');
+      if (unbalanced) warnings.push('Ubalanserte luftmengder – forskjellen i estimerte luftmengder gjør beregningene mer usikre.');
+      const missingTemperature = ['outdoor_temperature', 'extract_temperature', 'supply_temperature']
+        .some(role => this._quantity(role, 'temperature') === null);
+      const incomplete = !!problem || !validEfficiency || exhaust === null || missingTemperature
+        || !(supply > 0 && extract > 0) || e.supply_flow === e.extract_flow
+        || (!heating && !confirmedOff);
+      if (incomplete) warnings.push('Utilstrekkelig datagrunnlag for å vurdere begge beregningene.');
+      const quality = heating || unbalanced ? 'attention' : incomplete ? 'unknown' : 'active';
+      return {
+        label, kind, tone: problem ? 'attention' : 'neutral', quality,
+        assessment: warnings.join(' ') || 'Gunstige beregningsforhold – ingen rapportert ettervarme og tilnærmet like estimerte luftmengder.',
+      };
     }
     _statuses() {
       const e = this._config.entities, s = this._hass.states;
       const supply = this._quantity('supply_flow', 'flow'), extract = this._quantity('extract_flow', 'flow');
       const supplyT = this._quantity('supply_temperature', 'temperature'), extractT = this._quantity('extract_temperature', 'temperature');
       const difference = supply === null || extract === null ? null : Math.round(supply - extract);
+      const unbalanced = difference !== null && difference !== 0 && Math.abs(difference) >= this._config.balance_tolerance;
       const load = supply === null || supplyT === null || extractT === null ? null : 0.335 * supply * (extractT - supplyT);
       const cooling = binary(s, e.free_cooling_active), eco = binary(s, e.eco_active), enabled = binary(s, e.eco_enabled), hood = binary(s, e.cooker_hood_active), heat = binary(s, e.heater_active);
       const heater = number(s, e.heater_output), power = this._quantity('electric_power', 'power');
       const mode = this._raw('mode'), source = this._raw('auto_source');
       const loadLabel = load === null ? 'Ukjent' : Math.round(Math.abs(load)) === 0 ? '≈ 0 W' : load < 0 ? `≈ ${Math.abs(load).toFixed(0)} W varme` : `≈ ${load.toFixed(0)} W${cooling === true ? ' kjøl' : cooling === false ? ' tap' : ''}`;
       return {
-        balance: { label: difference === null ? 'Ukjent' : `≈ ${difference > 0 ? '+' : ''}${difference} m³/h`, tone: difference === null ? 'attention' : 'neutral', detailTone: difference !== null && Math.abs(difference) >= this._config.balance_tolerance ? 'attention' : null, kind: difference !== null && Math.abs(difference) >= this._config.balance_tolerance ? 'Estimat · ulik luftmengde' : 'Estimat' },
+        balance: { label: difference === null ? 'Ukjent' : `≈ ${difference > 0 ? '+' : ''}${difference} m³/h`, tone: difference === null ? 'attention' : 'neutral', detailTone: unbalanced ? 'attention' : null, kind: unbalanced ? 'Estimat · ulik luftmengde' : 'Estimat' },
         free_cooling: this._freeCooling(),
         eco: { label: `${enabled === null ? 'Valg ukjent' : enabled ? 'På' : 'Av'} · ${eco === null ? 'status ukjent' : eco ? 'Aktiv' : 'Inaktiv'}`, tone: eco === null || enabled === null ? 'attention' : eco ? 'active' : 'neutral', kind: 'Rapportert' },
         hood: { label: hood === null ? 'Ukjent' : hood ? 'Aktiv' : 'Av', tone: hood === null ? 'attention' : hood ? 'active' : 'neutral', kind: 'Rapportert' },
@@ -1439,7 +1499,7 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
         house_load: { label: loadLabel, tone: load === null ? 'attention' : 'neutral', kind: 'Beregnet i kortet' },
         auto: { label: !Object.hasOwn(MODE_NAMES, mode) ? 'Modus ukjent' : mode !== 'auto' ? 'Ikke aktiv' : AUTO_NAMES[source] || 'Styrekilde ukjent', tone: !Object.hasOwn(MODE_NAMES, mode) || mode === 'auto' && !Object.hasOwn(AUTO_NAMES, source) ? 'attention' : mode === 'auto' && source === 'configuration_fault' ? 'danger' : 'neutral', kind: 'Rapportert styrekilde' },
         temperature: { label: this._raw('supply_setpoint') ? this._value('supply_setpoint') : 'Settpunkt ukjent', tone: this._raw('supply_setpoint') ? 'neutral' : 'attention', detailTone: this._raw('regulation_mode') ? null : 'attention', kind: ({supply_air:'Tilluft',room:'Rom',exhaust:'Avtrekk'})[this._raw('regulation_mode')] || 'Regulering ukjent' },
-        recovery: this._recoveryStatus(),
+        recovery: this._recoveryStatus(supply, extract, unbalanced),
         pressure_guard: { label: binary(s, e.pressure_guard_active) === null ? 'Ukjent' : binary(s, e.pressure_guard_active) ? 'Aktiv' : 'Inaktiv', tone: binary(s, e.pressure_guard_active) === null ? 'attention' : binary(s, e.pressure_guard_active) ? 'active' : 'neutral', kind: 'Rapportert funksjon' },
         vacuum: { label: !Object.hasOwn(MODE_NAMES, mode) ? 'Modus ukjent' : mode === 'vacuum_cleaner' ? 'Aktiv' : 'Ikke rapportert aktiv', tone: !Object.hasOwn(MODE_NAMES, mode) ? 'attention' : mode === 'vacuum_cleaner' ? 'active' : 'neutral', kind: 'Rapportert modus' },
       };
@@ -1447,8 +1507,10 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     _value(role) {
       const id = this._config.entities[role], entity = this._hass.states[id];
       if (!this._raw(role)) return 'Ukjent';
+      if (role === 'exhaust_temperature' && this._quantity(role, 'temperature') === null) return 'Ukjent';
       if (entity.state === 'on') return 'På';
       if (entity.state === 'off') return 'Av';
+      if (role === 'recovery_efficiency' && this._efficiency() === null) return 'Ukjent';
       if (role === 'regulation_mode') return REGULATION_NAMES[entity.state] || entity.state;
       if (role === 'active_season') return SEASON_NAMES[entity.state] || entity.state;
       if (this._hass.formatEntityState) return this._hass.formatEntityState(entity);
@@ -1457,7 +1519,7 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     _entityRows(roles) {
       const rows = roles.filter(role => this._config.entities[role]).map(role => {
         const field = EXPLANATION_FIELDS.find(item => item.key === role), id = this._config.entities[role];
-        const content = `<span class="entity-label">${escape(field.label)}${this._config.show_sources ? `<code class="source">${escape(id)}</code>` : ''}</span><span class="entity-value">${escape(this._value(role))}</span>`;
+        const content = `<span class="entity-label">${escape(field.label).replace('temperaturvirkningsgrad','temperatur&shy;virkningsgrad')}${this._config.show_sources ? `<code class="source">${escape(id)}</code>` : ''}</span><span class="entity-value">${escape(this._value(role))}</span>`;
         const row = this._hass.states[id]
           ? `<button class="entity-row" type="button" data-entity-role="${escape(role)}" aria-label="${escape('Vis detaljer og historikk: ' + field.label)}">${content}</button>`
           : `<div class="entity-row">${content}</div>`;
@@ -1465,12 +1527,24 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
       }).join('');
       return rows ? `<table class="values" aria-label="Relevante verdier"><tbody>${rows}</tbody></table>` : '';
     }
+    _closeButton() { return '<div class="close-row"><button class="close-button" data-close type="button"><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon>Lukk</button></div>'; }
     _details(topic, status) {
       const text = topic.text.replace(/\{\{([a-z0-9_]+)\}\}/g, (_, role) => EXPLANATION_FIELDS.find(field => field.key === role)?.label || 'Beregnet i kortet');
       const technical = this._entityRows(topic.technicalRoles || []);
-      const recoveryHint=topic.key==='recovery'&&(!this._config.entities.recovery_output||!this._hass.states[this._config.entities.recovery_output])?'<div class="notice" role="status">Velg Vekslerpådrag (%) i Entitetskoblinger. Bruk samme entitet som i Cockpit hvis begge kort brukes.</div>':'';
+      if (topic.key === 'recovery') {
+        const required = ['recovery_output', 'recovery_efficiency', 'exhaust_temperature'];
+        const missing = required.filter(role => !this._hass.states[this._config.entities[role]])
+          .map(role => EXPLANATION_FIELDS.find(field => field.key === role).label);
+        const same = this._config.entities.recovery_output && this._config.entities.recovery_output === this._config.entities.recovery_efficiency;
+        const icon = { active: 'check-circle-outline', attention: 'alert-outline', unknown: 'help-circle-outline' }[status.quality];
+        return `<h3 id="explanation-title">${escape(topic.title)}</h3>
+          <div class="assessment" role="status" data-quality="${status.quality}"><ha-icon icon="mdi:${icon}" aria-hidden="true"></ha-icon>${escape(status.assessment)}</div>
+          ${missing.length ? `<div class="notice">Velg i Entitetskoblinger: ${escape(missing.join(', '))}.</div>` : ''}
+          ${same ? '<div class="notice">Velg forskjellige sensorer for pådrag og beregnet virkningsgrad.</div>' : ''}
+          ${this._entityRows(topic.roles)}${explanationHtml(text)}${this._closeButton()}`;
+      }
       const dataHint = status.detail ? `<div class="notice" role="status">${escape(status.detail)}</div>` : '';
-      return `<h3 id="explanation-title">${escape(topic.title)}</h3><p class="summary">${escape(status.label)} · ${escape(status.kind)}</p>${recoveryHint}${dataHint}${explanationHtml(text)}${this._entityRows(topic.roles)}${technical ? `<details class="technical-data" data-technical-topic="${topic.key}" ${this._technicalOpen[topic.key] ? 'open' : ''}><summary>Teknisk grunnlag</summary><p>Separate eldre signaler for sammenligning. De erstatter ikke statusen over.</p>${technical}</details>` : ''}<div class="close-row"><button class="close-button" data-close type="button"><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon>Lukk</button></div>`;
+      return `<h3 id="explanation-title">${escape(topic.title)}</h3><p class="summary">${escape(status.label)} · ${escape(status.kind)}</p>${dataHint}${explanationHtml(text)}${this._entityRows(topic.roles)}${technical ? `<details class="technical-data" data-technical-topic="${topic.key}" ${this._technicalOpen[topic.key] ? 'open' : ''}><summary>Teknisk grunnlag</summary><p>Separate eldre signaler for sammenligning. De erstatter ikke statusen over.</p>${technical}</details>` : ''}${this._closeButton()}`;
     }
     _render() {
       const focused = this.shadowRoot.activeElement, focus = focused?.dataset.topic, focusRole = focused?.dataset.entityRole;
@@ -1483,7 +1557,7 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
         const status = statuses[item.key];
         const marked = status.tone && status.tone !== 'neutral';
         const marker = status.tone === 'active' ? 'mdi:check' : status.tone === 'danger' ? 'mdi:alert-circle-outline' : 'mdi:information-outline';
-        return `<button class="status-button" type="button" data-topic="${item.key}" aria-expanded="${this._selected === item.key}" aria-controls="explanation-panel"><ha-icon icon="${item.icon}" aria-hidden="true"></ha-icon><strong>${escape(item.name)}</strong><span class="reading${marked ? ' state-chip' : ''}" data-tone="${status.tone || 'neutral'}">${marked ? `<ha-icon icon="${marker}" aria-hidden="true"></ha-icon>` : ''}${uiText(status.label)}</span><span class="kind${status.detailTone ? ' state-chip' : ''}" ${status.detailTone ? `data-tone="${status.detailTone}"` : ''}>${uiText(status.kind)}</span></button>`;
+        return `<button class="status-button" type="button" data-topic="${item.key}" ${status.quality ? `data-quality="${status.quality}" aria-description="${escape(status.assessment)}"` : ''} aria-expanded="${this._selected === item.key}" aria-controls="explanation-panel"><ha-icon icon="${item.icon}" aria-hidden="true"></ha-icon><strong>${escape(item.name)}</strong><span class="reading${marked ? ' state-chip' : ''}" data-tone="${status.tone || 'neutral'}">${marked ? `<ha-icon icon="${marker}" aria-hidden="true"></ha-icon>` : ''}${uiText(status.label)}</span><span class="kind${status.detailTone ? ' state-chip' : ''}" ${status.detailTone ? `data-tone="${status.detailTone}"` : ''}>${uiText(status.kind)}</span></button>`;
       }).join('')}</div><section id="explanation-panel" class="explanation-panel" aria-labelledby="explanation-title" ${topic ? '' : 'hidden'}>${topic ? this._details(topic, statuses[topic.key]) : ''}</section></ha-card>`;
       if (focus) this.shadowRoot.querySelector(`button[data-topic="${focus}"]`)?.focus({ preventScroll: true });
       else if (focusRole) this.shadowRoot.querySelector(`button[data-entity-role="${focusRole}"]`)?.focus({ preventScroll: true });
@@ -1518,6 +1592,8 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     .number-entry{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;margin-top:10px}.number-entry button,.apply,.switch-button,.settings-close,.info-button{min-height:44px;border-radius:12px;padding:8px 12px;font-size:15px;line-height:1.3;gap:4px}.number-entry button{font-size:24px;padding:4px}.apply{margin-top:10px;min-width:78px;width:auto;margin-left:auto;background:rgba(3,169,244,.14);color:inherit;border:1px solid var(--primary-color,#03a9f4);font-weight:700}
     input,select{font:inherit;line-height:1.4;min-width:0;min-height:44px;box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid var(--divider-color,#636363);border-radius:10px;background:var(--card-background-color,#1c1c1c);color:inherit}input[type=number]{font-size:20px;text-align:center}input[type=time]{font-size:20px}input:focus-visible,select:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:1px}input:disabled,select:disabled{opacity:.55}
     .switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.switch-row .control-label{margin:0}.switch-button{min-width:76px;flex-direction:row}.switch-button[aria-checked=true]{background:rgba(3,169,244,.16);color:inherit;border-color:var(--primary-color,#03a9f4)}
+    .time-error{color:var(--vsr-red);font-weight:600;font-size:14px;margin-top:6px}.time-error:empty{display:none}
+    input[type=time][aria-invalid=true]{border:2px solid var(--vsr-red)}
     .time-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.time-grid .setting-control{min-width:0;margin-top:0}.select-control select{margin-top:6px}
     details{border:1px solid var(--divider-color,#636363);border-radius:14px;margin:16px 0;padding:0 12px}summary{cursor:pointer;min-height:44px;box-sizing:border-box;padding:12px 0;font-weight:650}details>div{padding-bottom:10px}
     .info-table{width:100%;border-collapse:collapse;table-layout:fixed}.info-table td{padding:10px 4px;border-bottom:1px solid var(--divider-color,#636363);vertical-align:top;overflow-wrap:anywhere}.info-table td:first-child{width:48%}.info-button{display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 0;font:inherit;overflow-wrap:anywhere}.info-button .source{display:block;font:12px/1.4 monospace;color:var(--secondary-text-color,#9b9b9b);margin-top:4px}
@@ -1544,6 +1620,14 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     .setting-feedback:not(.setting-error){background:var(--vsr-field);border-left:4px solid var(--vsr-blue)}
     @container(max-width:380px){.duration-panel{padding:10px}.duration-actions{gap:6px}}
   `;
+
+  // SAVE 2.1.0 exposes 0..23 as min/max, but its write guard excludes 09..20.
+  function coolingTimeError(value) {
+    const match = typeof value === 'string' && value.match(/^([01]\d|2[0-3]):[0-5]\d$/);
+    if (!match) return 'Velg et gyldig klokkeslett.';
+    const hour = Number(match[1]);
+    return hour > 8 && hour < 21 ? 'Velg en tid mellom kl. 21:00 og 08:59.' : '';
+  }
 
   class Vsr300SettingsCard extends NativeSettingsCard {
     static fields = SETTINGS_FIELDS;
@@ -1584,11 +1668,26 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
       const hour=number(this._hass.states,this._config.entities['cooling_'+kind+'_hour']),minute=number(this._hass.states,this._config.entities['cooling_'+kind+'_minute']);
       return Number.isInteger(hour)&&hour>=0&&hour<=23&&Number.isInteger(minute)&&minute>=0&&minute<=59?String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'):null;
     }
-    _setTime(kind){
-      if(!['start','end'].includes(kind))return;
-      const raw=this._drafts['time_'+kind]??this._timeValue(kind),match=typeof raw==='string'&&raw.match(/^([01]\d|2[0-3]):([0-5]\d)$/);
-      if(!match){this._error='Velg et gyldig klokkeslett.';this._renderIfReady();return;}
-      this._run([['cooling_'+kind+'_hour',Number(match[1])],['cooling_'+kind+'_minute',Number(match[2])]],'time_'+kind);
+    _rememberDraft(event) {
+      super._rememberDraft(event);
+      const input = event.target;
+      if (!this._busy && input.matches('input[type=time]')) {
+        const error = coolingTimeError(input.value);
+        input.setAttribute('aria-invalid', String(!!error));
+        input.form.querySelector('[data-time-error]').textContent = error;
+      }
+    }
+    _setTime(kind) {
+      if (!['start', 'end'].includes(kind)) return;
+      const raw = this._drafts['time_' + kind] ?? this._timeValue(kind);
+      // Validate the pair before _run can skip an unchanged hour and send minutes.
+      if (coolingTimeError(raw)) {
+        this._renderIfReady();
+        this.shadowRoot.querySelector('#time-' + kind)?.focus();
+        return;
+      }
+      const [hour, minute] = raw.split(':').map(Number);
+      return this._run([['cooling_' + kind + '_hour', hour], ['cooling_' + kind + '_minute', minute]], 'time_' + kind);
     }
     _switchControl(role,label){
       if(!this._config.entities[role])return'';const current=binary(this._hass.states,this._config.entities[role]);
@@ -1602,7 +1701,8 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     _timeControl(kind){
       const hour='cooling_'+kind+'_hour',minute='cooling_'+kind+'_minute';if(!this._config.entities[hour]&&!this._config.entities[minute])return'';
       const disabled=this._busy||!this._numberModel(hour).valid||!this._numberModel(minute).valid,value=this._drafts['time_'+kind]??this._timeValue(kind)??'';
-      return`<form class="setting-control" data-time-form="${kind}"><label for="time-${kind}">${kind==='start'?'Start':'Slutt'}</label><div class="reported">Rapportert: ${escape(this._timeValue(kind)||'Ukjent')}</div><input id="time-${kind}" type="time" step="60" data-draft-key="time_${kind}" data-focus-key="time-${kind}" value="${escape(value)}" ${disabled?'disabled':''} required/><div class="draft-note" data-draft-note>${Object.hasOwn(this._drafts,'time_'+kind)?'Ikke lagret':''}</div><button class="apply" type="submit" data-focus-key="apply-time-${kind}" ${disabled?'disabled':''}>Bruk</button></form>`;
+      const error = disabled || (!value && !Object.hasOwn(this._drafts, 'time_' + kind)) ? '' : coolingTimeError(value);
+      return`<form class="setting-control" novalidate data-time-form="${kind}"><label for="time-${kind}">${kind==='start'?'Start':'Slutt'}</label><div class="reported">Rapportert: ${escape(this._timeValue(kind)||'Ukjent')}</div><input id="time-${kind}" type="time" step="60" aria-invalid="${!!error}" aria-describedby="time-hint time-error-${kind}" data-draft-key="time_${kind}" data-focus-key="time-${kind}" value="${escape(value)}" ${disabled?'disabled':''} required/><div id="time-error-${kind}" class="time-error" role="alert" data-time-error>${escape(error)}</div><div class="draft-note" data-draft-note>${Object.hasOwn(this._drafts,'time_'+kind)?'Ikke lagret':''}</div><button class="apply" type="submit" data-focus-key="apply-time-${kind}" ${disabled?'disabled':''}>Bruk</button></form>`;
     }
     _readouts(roles){return`<div class="readouts">${roles.filter(role=>this._config.entities[role]).map(role=>`<div class="readout" data-role="${role}"><span>${escape(this._field(role).label)}</span><strong>${escape(this._display(role))}</strong></div>`).join('')}</div>`;}
     _details(key,label,content){return`<details data-details="${key}" ${this._detailsOpen[key]?'open':''}><summary data-focus-key="details-${key}">${label}</summary><div>${content}</div></details>`;}
@@ -1616,7 +1716,7 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     _panel(section){
       let content='';
       if(section.key==='temperature')content=`<p>Valgt temperatur og ECO. Rapportert reguleringstype viser hvordan settpunktet skal vurderes.</p>${this._config.entities.regulation_mode?`<p class="regulation-note">Regulerer etter: <strong>${escape(({supply_air:'Tilluft',room:'Rom',exhaust:'Avtrekk'})[this._entity('regulation_mode')?.state]||this._display('regulation_mode'))}</strong></p>`:''}${this._numberControl('supply_setpoint','Temperatursettpunkt')}${this._switchControl('eco_enabled','ECO aktivert')}${this._details('eco','Flere innstillinger',this._numberControl('eco_offset','ECO – senking av ettervarmegrense'))}`;
-      if(section.key==='cooling')content=`<p>Tillat frikjøling og velg tidsvindu. Aktiv drift rapporteres separat av aggregatet.</p>${this._readouts(['free_cooling_active'])}${this._switchControl('free_cooling_enabled','Frikjøling tillatt')}<div class="time-grid">${this._timeControl('start')}${this._timeControl('end')}</div>${this._details('cooling','Flere innstillinger',['free_cooling_day_min','free_cooling_night_high','free_cooling_night_low','free_cooling_room_cancel'].map(role=>this._numberControl(role)).join('')+this._selectControl('cooling_min_supply')+this._selectControl('cooling_min_extract'))}`;
+      if(section.key==='cooling')content=`<p>Tillat frikjøling og velg tidsvindu. Aktiv drift rapporteres separat av aggregatet.</p>${this._readouts(['free_cooling_active'])}${this._switchControl('free_cooling_enabled','Frikjøling tillatt')}<p id="time-hint">Start og slutt må ligge mellom <strong>21:00 og 08:59</strong>. Tidsrommet kan krysse midnatt.</p><div class="time-grid">${this._timeControl('start')}${this._timeControl('end')}</div>${this._details('cooling','Flere innstillinger',['free_cooling_day_min','free_cooling_night_high','free_cooling_night_low','free_cooling_room_cancel'].map(role=>this._numberControl(role)).join('')+this._selectControl('cooling_min_supply')+this._selectControl('cooling_min_extract'))}`;
       return`<section class="settings-panel" aria-labelledby="settings-panel-title"><div class="panel-title"><ha-icon icon="${section.icon}" aria-hidden="true"></ha-icon><h3 id="settings-panel-title">${section.name}</h3></div>${content}<div class="settings-foot"><button type="button" class="settings-close" data-settings-close data-focus-key="close"><ha-icon icon="mdi:close" aria-hidden="true"></ha-icon>Lukk</button></div></section>`;
     }
     _render(){

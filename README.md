@@ -4,10 +4,30 @@ Four Home Assistant cards for Systemair SAVE VSR300: **Systemair SVG**,
 **Systemair Kontrollpanel**, **Systemair Status og forklaringer**, and optional
 **Systemair Innstillinger**,
 with graphical entity selection. Current card
-version: **1.8.0**. Maintainer-reported setup: HA 2026.11.1 and
-[Howard Systemair Modbus 2.0.0](https://github.com/Howard0000/home-assistant-systemair-modbus/releases/tag/2.0.0).
+version: **1.9.0**. Maintainer-reported setup: HA 2026.12.3 and
+[Howard Systemair Modbus 2.1.0](https://github.com/Howard0000/home-assistant-systemair-modbus/releases/tag/v2.1.0).
 
 [Norsk veiledning](README.nb.md)
+
+## What's new in 1.9.0 — Systemair Modbus 2.1.0
+
+For Systemair Modbus 2.0.0, stay on [VSR300 Cards 1.8.0](https://github.com/stboee/vsr300-cards/releases/tag/v1.8.0).
+
+**Upgrading:** Edit **Status og forklaringer → Entitetskoblinger**. Keep
+**Vekslerpådrag (%)** bound to **Heat exchanger output**, then select the two
+new sensors from the same SAVE unit:
+
+| Card field | Home Assistant sensor |
+|---|---|
+| Beregnet temperaturvirkningsgrad | Heat recovery efficiency (calculated) |
+| Beregnet avkasttemperatur | Calculated exhaust air temperature |
+
+New cards have example IDs. Saved mappings are never filled automatically.
+[Example YAML](examples/03-Status-og-forklaringer.yaml) · [Recovery details](EXPLANATIONS.md#english-quick-guide)
+
+- Cockpit dims and pauses animations when HA reports the core unit entities unavailable. Your animation preference is restored automatically.
+- Settings checks both free-cooling times before sending them. Start and end must each fall within 21:00–08:59, including across midnight.
+- Control respects the integration's duration limits. New cards suggest the editable Fireplace duration number. See [Settings](SETTINGS.md).
 
 ## Install through the Marketplace (Home Assistant 2026.11 or later)
 
@@ -36,7 +56,7 @@ once through HACS. Keep the existing card configurations.
 
 1. Download [vsr300-cards.js](vsr300-cards.js) using GitHub's **Download raw file** button.
 2. Copy it to `/config/www/vsr300/vsr300-cards.js` in Home Assistant. Create the `vsr300` folder if needed.
-3. Add a dashboard resource with URL **`/local/vsr300/vsr300-cards.js?v=1.8.0`** and type **JavaScript module**.
+3. Add a dashboard resource with URL **`/local/vsr300/vsr300-cards.js?v=1.9.0`** and type **JavaScript module**.
 4. Fully reload the browser, edit the dashboard and add the cards you want from the card picker.
 
 ## Configure the cards
@@ -94,7 +114,7 @@ Check its entity bindings. Your initial presets are examples, including optional
 use. Keep the old YAML card until the new card's configuration is checked, then
 replace it. The SVG and control card configurations stay as they are.
 
-## Changes in 1.8.0
+## History — 1.8.0
 
 The Control card can edit Fireplace duration with Systemair Modbus 2.0.0.
 In **Entitetskoblinger**, set **Innstilt Ildsted-varighet (min)** to your

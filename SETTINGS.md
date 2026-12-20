@@ -1,6 +1,6 @@
-# Innstillinger – kortpakke 1.8.0
+# Innstillinger – kortpakke 1.9.0
 
-Et valgfritt fjerde kort i samme JavaScript-pakke. Oppdater gjennom HACS,
+Et valgfritt fjerde kort i samme JavaScript-pakke. Oppdater gjennom Markedsplassen eller HACS,
 last dashboardet på nytt og legg til **Systemair Innstillinger** fra kortvelgeren:
 
 ```yaml
@@ -29,7 +29,10 @@ Temaene kan skjules enkeltvis i editoren. Utvidede grenser ligger under
   utilgjengelig verdi deaktiverer redigeringen; kortet gjetter ikke grenser.
 - **Brytere:** trykk På/Av for ECO eller frikjøling. Ukjent status gir ingen handling.
 - **Klokkeslett:** velg start/slutt og trykk Bruk. Native klokkevelgere følger
-  nettleserens visning; tiden sendes som time og minutt.
+  nettleserens visning; tiden sendes som time og minutt. I Systemair Modbus
+  2.1.0 må både start og slutt være fra **21:00 til 08:59**. 22:30–07:15 er
+  gyldig. 20:59 og 09:00 avvises før noe blir sendt, også når bare minuttet
+  er endret. Rett klokkeslettet i feltet før du trykker Bruk.
 - **Viftenivå:** velg et av alternativene HA leverer, og trykk Bruk.
 
 Ulagrede valg beholdes ved vanlige HA-oppdateringer. Endring av kortoppsett
@@ -41,6 +44,16 @@ Klokkeslett bruker to number-entiteter. Begge valideres før sending, men
 endringen er ikke atomisk. Delvis feil vises uten automatisk tilbakerulling.
 
 ## Modusvarigheter i Kontrollpanel
+
+| Modus | Systemair Modbus 2.1.0 |
+|---|---|
+| Ildsted | 1–60 minutter |
+| Boost | 1–240 minutter |
+| Party | 1–8 timer |
+| Borte | 1–72 timer |
+| Ferie | 1–365 døgn |
+
+Kortet henter varighetsgrenser fra hver enkelt tallentitet.
 
 Fra 1.7.1 viser aktiv Ildsted, Boost, Party, Borte eller Ferie en lokal
 nedtelling, med samme beregning som Cockpit. Den utvidede modusvisningen viser
@@ -84,12 +97,12 @@ Betjeningen blokkeres gjennom hele sekvensen for å hindre doble kommandoer.
 Før start brukes fortsatt den eksisterende modusbekreftelsen. Avbryt i
 bekreftelsen sender verken varighet eller startkommando.
 
-Fra kortpakke 1.8.0 kan Ildsted redigeres som de andre tidsstyrte modusene.
+Fra kortpakke 1.9.0 kan Ildsted redigeres som de andre tidsstyrte modusene.
 Åpne **Kontrollpanel → Entitetskoblinger → Innstilt Ildsted-varighet (min)**,
-og velg integrasjonens **Peis – varighet** (`number`, fra Systemair Modbus 2.0.0).
+og velg integrasjonens **Peis – varighet** (`number`, fra Systemair Modbus 2.1.0).
 Eksempel fra referanseinstallasjonen:
 `number.loft_systemair_vsr_300_save_peis_varighet`.
-Kortet leser grenser og trinn fra entiteten (1–60 minutter, trinn 1 i 2.0.0).
+Kortet leser grenser og trinn fra entiteten (1–60 minutter, trinn 1 i 2.1.0).
 
 Beholder du den gamle `sensor`-entiteten, får du fortsatt avlesning, **Start**
 og **Lukk**. Uten en tilgjengelig tallentitet med gyldige grenser kan du
@@ -127,11 +140,13 @@ HA-filene endres ikke av kortpakken. Huslast beregnes fortsatt i forklaringskort
 
 ## English quick guide
 
+Both free-cooling times must be within 21:00–08:59. Invalid times never send either part of the time.
+
 Settings has two sections: temperature/ECO and free cooling. Mode durations are
 in the control card: tap a timed mode directly. Save only sends the duration;
 Save and start waits for that service before sending the mode command. Close
 sends nothing and retains drafts. Fireplace is editable with the native number
-entity (Systemair Modbus 2.0.0 or later); a sensor binding remains read-only
+entity (Systemair Modbus 2.1.0); a sensor binding remains read-only
 with explicit Start.
 Failed saves prevent Start; partial failure is explicit, without rollback.
 

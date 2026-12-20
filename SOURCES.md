@@ -1,5 +1,19 @@
 # Sources and license scope
 
+## SAVE 2.1.0 — cards 1.9.0
+
+Reference: [Howard Systemair Modbus 2.1.0](https://github.com/Howard0000/home-assistant-systemair-modbus/releases/tag/v2.1.0),
+2026-12-20. The maintainer reported using HA 2026.12.3. Entity IDs and
+attributes for exchanger output, calculated efficiency and calculated exhaust
+temperature were checked against the supplied HA state excerpt.
+
+- [SAVE model](https://github.com/Howard0000/home-assistant-systemair-modbus/blob/v2.1.0/custom_components/systemair_modbus/models/save.py):
+  hour restrictions, duration limits, airflow estimates and efficiency calculation.
+- [Sensors](https://github.com/Howard0000/home-assistant-systemair-modbus/blob/v2.1.0/custom_components/systemair_modbus/sensor.py):
+  calculated exhaust temperature and reheater attributes on both estimates.
+- [TCP coordinator](https://github.com/Howard0000/home-assistant-systemair-modbus/blob/v2.1.0/custom_components/systemair_modbus/coordinator.py):
+  failed vs partial polls. The card only observes HA states, not the physical link.
+
 ## Project source
 
 The card package was developed in the VSR300 project from the maintainer's

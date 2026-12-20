@@ -3,9 +3,31 @@
 Fire Home Assistant-kort for Systemair SAVE VSR300: **Systemair SVG**,
 **Systemair Kontrollpanel**, **Systemair Status og forklaringer** og det valgfrie
 **Systemair Innstillinger**,
-med grafisk valg av entiteter. Kortversjon: **1.8.0**.
-Vedlikeholderen oppgir HA 2026.11.1 og
-[Howard Systemair Modbus 2.0.0](https://github.com/Howard0000/home-assistant-systemair-modbus/releases/tag/2.0.0).
+med grafisk valg av entiteter. Kortversjon: **1.9.0**.
+Vedlikeholderen oppgir HA 2026.12.3 og
+[Howard Systemair Modbus 2.1.0](https://github.com/Howard0000/home-assistant-systemair-modbus/releases/tag/v2.1.0).
+
+## Nytt i 1.9.0 – Systemair Modbus 2.1.0
+
+Bruk [kortversjon 1.8.0](https://github.com/stboee/vsr300-cards/releases/tag/v1.8.0)
+hvis du fortsatt bruker Systemair Modbus 2.0.0.
+
+**Ved oppgradering:** Åpne **Status og forklaringer → Rediger → Entitetskoblinger**.
+Behold **Vekslerpådrag (%)** på **Varmegjenvinner – utgang** og velg de to nye
+sensorene fra samme aggregat:
+
+| Kortfelt | Sensor i HA |
+|---|---|
+| Beregnet temperaturvirkningsgrad | Varmegjenvinning – virkningsgrad (beregnet) |
+| Beregnet avkasttemperatur | Beregnet avkasttemperatur |
+
+Nye kort har eksempelkoblinger. Eksisterende oppsett fylles ikke ut automatisk.
+Se [YAML-eksempel](examples/03-Status-og-forklaringer.yaml) og [Veksler](EXPLANATIONS.md#veksler)
+for kvalitetsmarkering, ettervarme og estimerte luftmengder.
+
+- Cockpit demper grafikken og stopper animasjonene når HA rapporterer aggregatets sentrale entiteter som utilgjengelige. Animasjonsvalget gjenopprettes automatisk.
+- Innstillinger godtar start og slutt for frikjøling fra 21:00 til 08:59, også over midnatt.
+- Kontrollpanel følger integrasjonens varighetsgrenser. Nye kort foreslår den redigerbare **Peis – varighet**. Se [Innstillinger](SETTINGS.md).
 
 ## Installer via Markedsplassen (Home Assistant 2026.11 eller nyere)
 
@@ -34,7 +56,7 @@ HACS. Behold eksisterende kortoppsett.
 
 1. Last ned [vsr300-cards.js](vsr300-cards.js) med GitHubs **Download raw file**-knapp.
 2. Kopier filen til `/config/www/vsr300/vsr300-cards.js` i Home Assistant. Opprett mappen `vsr300` ved behov.
-3. Legg til en dashboardressurs med URL **`/local/vsr300/vsr300-cards.js?v=1.8.0`** og type **JavaScript-modul**.
+3. Legg til en dashboardressurs med URL **`/local/vsr300/vsr300-cards.js?v=1.9.0`** og type **JavaScript-modul**.
 4. Last nettlesersiden helt på nytt. Rediger dashboardet og legg til kortene du ønsker fra kortvelgeren.
 
 ## Oppsett av kortene
@@ -92,7 +114,7 @@ døgnmaks- og effektmålerentitetene. Tøm valgfrie felt du ikke bruker.
 Behold det gamle YAML-kortet til oppsettet i det nye er kontrollert, og erstatt
 så det gamle kortet. SVG- og Kontrollpanel-oppsettene beholdes.
 
-## Endringer i 1.8.0
+## Historikk – 1.8.0
 
 **Ildsted** i Kontrollpanel kan nå redigeres når feltet **Innstilt Ildsted-varighet (min)**
 under **Entitetskoblinger** peker på integrasjonens **Peis – varighet**

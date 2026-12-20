@@ -1,5 +1,5 @@
 # VSR300 – Kontrollpanel
-# Referanseoppsett for v1.8.0 – 2026-11-25
+# Referanseoppsett for v1.9.0 – 2026-12-20
 # VIKTIG: Kontroller alle entitets-ID-er under entities: og tilpass dem til din egen HA.
 # Navnene nedenfor er eksempler fra referanseoppsettet. Tøm valgfrie felt du ikke bruker.
 type: custom:vsr300-control-card
@@ -18,7 +18,7 @@ entities:
   party_button: button.systemair_save_party
   away_button: button.systemair_save_borte
   holiday_button: button.systemair_save_ferie
-  # Velg din Peis – varighet (number) fra Systemair Modbus 2.0.0 for redigering.
+  # Velg din Peis – varighet (number) fra Systemair Modbus 2.1.0 for redigering.
   # Med den eldre sensor.systemair_save_fireplace_mode_duration får du avlesning og Start.
   fireplace_duration: number.loft_systemair_vsr_300_save_peis_varighet
   boost_duration: number.systemair_save_oppfriskning_varighet

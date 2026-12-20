@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.9.0 — 2026-12-20
+
+- Target Howard Systemair Modbus 2.1.0. Users of 2.0.0 should keep cards 1.8.0.
+- Separate exchanger output from calculated temperature efficiency in Status.
+  Show estimated exhaust temperature in the details, with native HA history
+  and cautions for reheating, unequal airflow estimates and missing data.
+  Bind both new sensors in existing cards. Zero balance tolerance now flags
+  nonzero differences only.
+- Pause, dim and restore Cockpit when the core SAVE entities become unavailable
+  together. Local humidity and single-sensor failures do not drive this state.
+- Validate free-cooling start/end times in Settings before sending either part.
+  Control reads native duration limits; new cards suggest a Fireplace number.
+- Update editor defaults, examples and documentation. No new HA helpers.
+
 ## 1.8.0 — 2026-11-25
 
 - Let Control edit Fireplace duration using the native `number` entity in
