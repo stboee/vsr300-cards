@@ -1,4 +1,4 @@
-# Entitetskart – VSR300 Cards 2.0.0
+# Entitetskart – VSR300 Cards 2.0.1
 
 Kortene finner Systemair Modbus 2.1.0-entiteter på valgt SAVE-aggregat. Tabellen viser
 interne nøkler, ikke entitetsnavn du skal lime inn. Ved ett aggregat holder det
@@ -12,12 +12,33 @@ den kan fremdeles ha tilstanden `unknown` eller `unavailable`.
 - Nøkler som starter med `reg_` er suffikset i integrasjonens `unique_id`
   etter konfigurasjons-ID-en. De andre er `translation_key`. Domenet må også stemme.
 - De to lokale kildene velges under **Valgfri sensor**. De kan stå tomme.
-- Eldre Systemair-koblinger i `entities` ignoreres. Nye valg i **Avanserte innstillinger**
-  lagres i `overrides` med aggregatets `device_id`. Målesensorer må ha riktig domene
-  på samme aggregat. For betjening må også nøkkelen stemme. Ved tvetydighet uten
-  et eksplisitt valg blir koblingen tom.
-- Bruk **Tilbakestill til automatisk** for å fjerne overstyringer. **Rydd i YAML**
-  forenkler et gammelt oppsett i editoren. Lagre for å beholde endringen.
+- Eldre Systemair-koblinger i `entities` ignoreres. **Rydd i YAML** forenkler et
+  gammelt oppsett. Lagre kortet for å beholde endringen.
+
+## Rediger en kobling
+
+Rader som krever oppmerksomhet står først, deretter manuelle og automatiske valg.
+
+| Farge | Status |
+|---|---|
+| Oransje | Deaktivert, flere treff, lagret valg mangler eller oppslag pågår |
+| Rød | Mangler |
+| Blå | Manuell |
+| Grønn | Automatisk |
+
+Trykk på raden eller blyanten for å se den automatiske koblingen og eventuelle
+alternativer. Målesensorer må tilhøre samme aggregat og domene. For betjening må
+også nøkkelen stemme. Uten et entydig treff eller gyldig manuelt valg står
+koblingen tom. Dersom et lagret valg mangler, viser raden om kortet i stedet
+bruker et entydig automatisk treff.
+
+- **Lagre** bruker valget i korteditoren. Overstyringer ligger i `overrides` og
+  er knyttet til aggregatets `device_id`.
+- **Tilbakestill** fjerner bare overstyringen på denne raden.
+- **Lukk**, Esc eller åpning av en annen rad forkaster det ulagrede valget.
+
+Lagre selve kortet i Home Assistant for å beholde endringene. Hvis du bytter
+aggregat i korteditoren, fjernes overstyringene for det gamle aggregatet.
 
 ## Cockpit / SVG
 

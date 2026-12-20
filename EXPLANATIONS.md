@@ -1,4 +1,4 @@
-# Status og forklaringer – 2.0.0
+# Status og forklaringer – 2.0.1
 
 Det tredje kortet i samme pakke som SVG og Kontrollpanel:
 

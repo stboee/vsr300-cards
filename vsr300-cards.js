@@ -1,4 +1,4 @@
-/* VSR300 custom cards · version 2.0.0 · 2026-12-20
+/* VSR300 custom cards · version 2.0.1 · 2026-12-21
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 stboee
  * Based on Systemair SVG / Kontrollpanel 4.8.1.
@@ -8,7 +8,7 @@
  */
 (() => {
   'use strict';
-  const VERSION = '2.0.0';
+  const VERSION = '2.0.1';
   const FIELD = (key, label, domain, registryKey, extra = {}) => ({ key, label, domain, registryKey, ...extra });
   const SVG_FIELDS = [
     FIELD('mode', 'Rapportert driftsmodus', 'sensor', 'mode_status_text'),
@@ -191,11 +191,12 @@
       const choices = readable ? own.filter(e => e.entity_id.startsWith(field.domain + '.')) : options;
       const manual = config.overrides?.[key];
       const selected = manual ? choices.find(e => e.entity_id === manual) : null;
-      const id = selected?.entity_id || (options.length === 1 ? options[0].entity_id : '');
+      const automatic = options.length === 1 ? options[0].entity_id : '';
+      const id = selected?.entity_id || automatic;
       const inactive = !id && disabled.find(e => e.device_id === device && matches(field, e));
-      const status = id ? (selected ? 'Valgt' : 'Automatisk') : options.length > 1 ? 'Flere treff' :
+      const status = id ? (selected ? 'Manuell' : 'Automatisk') : options.length > 1 ? 'Flere treff' :
         inactive ? 'Deaktivert' : snapshot?.pending && field.registryKey.startsWith('reg_') ? 'Henter …' : 'Mangler';
-      bindings.push({ field, id, status, choices, inactive });
+      bindings.push({ field, id, status, choices, inactive, automatic, multiple: options.length > 1, stale: !!manual && !selected });
       entities[key] = id;
     }
     return { devices, device, message, entities, bindings };
@@ -1878,21 +1879,74 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
         select{width:100%;margin-top:5px;text-overflow:ellipsis}
         select:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
         button{color:var(--primary-color,#0388cc);margin-top:10px;font-weight:600}
-        .row{padding:9px 0;border-bottom:1px solid var(--divider-color,#8797a54d);font-size:14px;overflow-wrap:anywhere}
-        .row:last-child{border-bottom:none}.row span{font-weight:500}
-        .row small{font-size:12px;margin-top:3px}.row em{font-style:normal;font-size:12px;font-weight:600}
-        .row em:before{content:" · "}
-        #choices{margin:10px 0}ha-form{display:block}#choices small{overflow-wrap:anywhere}
+        ha-form{display:block}
+        #rows{padding:0 13px;container-type:inline-size;overflow-wrap:anywhere}
+        #rows>.problem{margin-block:14px}
+        .row{border-bottom:1px solid var(--divider-color,#8797a54d);font-size:14px}
+        .row:last-child{border-bottom:0}
+        .binding{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 42px;
+          align-items:center;gap:6px;text-align:left;margin:0;color:inherit;
+          background:transparent;border:0;padding:13px 0}
+        .binding:focus-visible{outline-offset:-2px}
+        .head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+        .name{font-size:15px;line-height:1.35;flex:1 1 150px;min-width:0}
+        .tag{display:inline-flex;align-items:center;gap:6px;line-height:1.45;font-size:12px;
+          padding:2px 9px;border-radius:16px;background:var(--wash);color:var(--ink);font-weight:650}
+        .tag:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+        .automatic{--ink:light-dark(#086044,#7ce7bb);--wash:light-dark(#daf5e9,#104334)}
+        .manual{--ink:light-dark(#104da0,#a8d5ff);--wash:light-dark(#e2edff,#123964)}
+        .warning{--ink:light-dark(#894200,#ffcb82);--wash:light-dark(#ffedcc,#553612)}
+        .missing{--ink:light-dark(#a71a29,#ffb8b8);--wash:light-dark(#ffe2e3,#58232a)}
+        .binding small{margin-top:4px;font-weight:400;line-height:1.4}
+        .pen{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;
+          background:light-dark(#edf3fa,#223547);color:light-dark(#215788,#a5d4ff)}
+        .pen svg{width:20px;height:20px}
+        .binding[aria-expanded=true] .pen,.actions .primary{background:light-dark(#175ca2,#9ad1ff);color:light-dark(white,#062844)}
+        .edit{border-left:3px solid light-dark(#2768aa,#98cfff);padding:3px 0 2px 12px;margin-bottom:14px}
+        .edit label,.edit .caption{display:block;font-size:13px;font-weight:600}
+        .edit label{margin-bottom:0}.edit select{display:block;min-width:0;max-width:100%;font-size:16px;font-weight:400}
+        .edit .auto-id,.edit .draft-id{display:block;font-size:13px;line-height:1.45;margin-top:4px}
+        .actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 8px}
+        .actions button{flex:1 1 auto;color:inherit;font-size:14px;padding:8px 10px;margin:0}
+        .actions .primary{border:none;font-weight:700}
+        .actions button:disabled{opacity:.5;cursor:default}
+        @container(max-width:335px){
+          .name{flex-basis:100%}.actions .primary{flex-basis:100%}
+        }
       </style>
       <div class="panel" id="summary" aria-live="polite"></div>
       <div id="external"></div>
       <details><summary>Visning</summary><div class="body"><ha-form id="appearance"></ha-form></div></details>
-      <details><summary>Entitetskoblinger</summary><div class="body" id="rows"></div></details>
-      <details><summary>Avanserte innstillinger</summary><div class="body" id="advanced"></div></details>`;
-      this.shadowRoot.addEventListener('change', event => this._change(event.target));
+      <details id="bindings"><summary>Entitetskoblinger</summary><div id="rows"></div></details>`;
+      this.shadowRoot.addEventListener('change', event => {
+        const target = event.target;
+        if (target.id === 'unit') {
+          this._draft = null;
+          this._emit({ ...this._config, device_id: target.value, overrides: undefined });
+        } else if (target.id === 'choice' && this._draft) {
+          this._draft.value = target.value;
+          this._syncDraft();
+        }
+      });
       this.shadowRoot.addEventListener('click', event => {
-        if (event.target.id === 'tidy') this._emit(this._config);
-        if (event.target.id === 'reset') this._emit({ ...this._config, overrides: undefined });
+        const button = event.target.closest('button');
+        if (!button || button.disabled) return;
+        if (button.id === 'tidy') this._emit(this._config);
+        else if (button.dataset.edit) this._toggleRow(button.dataset.edit);
+        else if (button.dataset.action) this._finishRow(button.dataset.action);
+      });
+      this._el('bindings').addEventListener('toggle', event => {
+        if (!event.target.open && this._draft) {
+          this._draft = null;
+          this._rows();
+        }
+      });
+      this._el('rows').addEventListener('keydown', event => {
+        if (event.key === 'Escape' && this._draft) {
+          event.preventDefault();
+          event.stopPropagation();
+          this._finishRow('close');
+        }
       });
     }
     _el(id) { return this.shadowRoot.getElementById(id); }
@@ -1903,6 +1957,7 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     set hass(hass) {
       const old = this._hass;
       this._hass = hass;
+      this.style.colorScheme = typeof hass.themes?.darkMode === 'boolean' ? (hass.themes.darkMode ? 'dark' : 'light') : '';
       if (old?.entities !== hass.entities || old?.devices !== hass.devices ||
           old?.areas !== hass.areas || old?.connection !== hass.connection || !this._result) this._update();
       else this.shadowRoot.querySelectorAll('ha-form').forEach(form => { form.hass = hass; });
@@ -1914,18 +1969,47 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
         bubbles: true, composed: true, detail: { config: this._config },
       }));
     }
-    _change(target) {
-      const value = target.value;
-      if (target.id === 'unit') {
-        this._role = '';
-        this._emit({ ...this._config, device_id: value, overrides: undefined });
-      } else if (target.id === 'role') {
-        this._role = value;
-        this._choices();
-      } else if (target.id === 'choice') {
-        this._emit({ ...this._config, device_id: this._result.device,
-          overrides: { ...this._config.overrides, [this._role]: value } });
+    _toggleRow(key) {
+      const current = this._draft?.key === key;
+      this._draft = current ? null : {
+        key, device: this._result.device,
+        initial: this._config.overrides?.[key] || '',
+        value: this._config.overrides?.[key] || '',
+      };
+      this._rows();
+      this._el('edit-' + key).focus();
+    }
+    _syncDraft() {
+      const { value, initial } = this._draft;
+      const select = this._el('choice');
+      if (select) {
+        const valid = !!value && select.value === value;
+        this._el('draft-id').textContent = valid ? value : '';
+        this._el('save').disabled = !valid || value === initial;
       }
+      this._el('reset').disabled = !initial && !value;
+    }
+    _finishRow(action) {
+      if (!this._draft) return;
+      const { key, value, device, initial } = this._draft;
+      const binding = this._result.bindings.find(b => b.field.key === key);
+      if (!binding || !device || device !== this._result.device) return;
+      // Revalidate the candidate against the latest snapshot, not the old DOM.
+      if (action === 'save' && (!value || value === initial ||
+          !binding.choices.some(entry => entry.entity_id === value))) return;
+      this._draft = null;
+      if (action === 'close' || (action === 'reset' && !initial)) {
+        this._rows();
+      } else {
+        const next = { ...this._config, overrides: { ...this._config.overrides } };
+        if (action === 'reset') delete next.overrides[key];
+        else {
+          next.device_id = device;
+          next.overrides[key] = value;
+        }
+        this._emit(next);
+      }
+      this._el('edit-' + key)?.focus();
     }
     _form(form, schema, data, labels, helper, save) {
       form.hass = this._hass;
@@ -2001,30 +2085,83 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
           ${problems ? `<p class="problem">${problems}. Se Entitetskoblinger.</p>` : ''}` : `<p class="problem">${escape(message)}</p>`}
         ${snap?.failed || snap?.diagnosticError ? '<p class="problem">Kunne ikke hente alle registerdetaljer fra Home Assistant.</p>' : ''}
         ${legacy && device ? '<p>Kortet bruker automatisk oppsett. Fjern gamle koblinger fra YAML ved å rydde og deretter lagre kortet.</p><button id="tidy">Rydd i YAML</button>' : ''}`;
-      const rows = [...bindings].sort((a,b) => Number(!!a.id) - Number(!!b.id));
-      this._el('rows').innerHTML = !device ? escape(message) : `
-        ${count('Deaktivert') ? '<p class="problem">Aktiver ønsket entitet under Innstillinger → Enheter og tjenester → Entiteter. Filtrer på deaktiverte entiteter.</p>' : ''}
-        ${rows.map(b => `<div class="row"><span>${escape(b.field.label)}</span><em>${b.status}</em>
-        <small>${escape(b.id || b.inactive?.entity_id || b.field.registryKey)}</small>
-        ${!b.id && DIAGNOSTIC_USE[b.field.key] ? `<small>${DIAGNOSTIC_USE[b.field.key]}</small>` : ''}</div>`).join('')}`;
-      this._el('advanced').innerHTML = !device ? escape(message) : `
-        <p>Velg en annen sensor fra samme aggregat, eller velg mellom like treff. Betjening er låst til riktig funksjon.</p>
-        <label>Funksjon<select id="role"><option value="">Velg funksjon …</option>
-        ${bindings.map(b => this._option(b.field.key, b.field.label, this._role)).join('')}</select></label><div id="choices"></div>
-        ${Object.keys(config.overrides || {}).length ? '<button id="reset">Tilbakestill til automatisk</button>' : ''}`;
-      if (device) this._choices();
+      this._rows();
     }
     _option(value, text, selected) {
       return `<option value="${escape(value)}" ${value === selected ? 'selected' : ''}>${escape(text)}</option>`;
     }
-    _choices() {
-      const item = this._result.bindings.find(b => b.field.key === this._role);
-      this._el('choices').innerHTML = !item ? '' : `
-        <p>Forventet: ${escape(item.field.domain)} · ${escape(item.field.registryKey)}</p>
-        <label>Entitet<select id="choice"><option value="">Automatisk</option>
-        ${item.choices.map(e => this._option(e.entity_id, [this._hass.states?.[e.entity_id]?.attributes?.friendly_name, e.entity_id].filter(Boolean).join(' · '),
-          this._config.overrides?.[this._role])).join('')}</select></label>
-        <small style="overflow-wrap:anywhere">${escape(item.id || item.status)}</small>`;
+    _rows() {
+      const { device, message, bindings } = this._result;
+      const draft = this._draft;
+      if (draft && (draft.device !== device || (this._config.overrides?.[draft.key] || '') !== draft.initial)) {
+        this._draft = null;
+      }
+      const root = this._el('rows');
+      if (!device) {
+        root.innerHTML = `<p class="problem">${escape(message)}</p>`;
+        return;
+      }
+      const rank = b => !b.id || b.stale ? 0 : b.status === 'Manuell' ? 1 : 2;
+      const ordered = [...bindings].sort((a, b) => rank(a) - rank(b));
+      root.innerHTML = `
+        ${bindings.some(b => b.inactive) ? '<p class="problem">Aktiver ønsket entitet under Innstillinger → Enheter og tjenester → Entiteter. Filtrer på deaktiverte entiteter.</p>' : ''}
+        ${ordered.map(b => this._row(b)).join('')}`;
+      if (this._draft) this._syncDraft();
+    }
+    _row(binding) {
+      const { field, id, status, inactive, stale } = binding;
+      const open = field.key === this._draft?.key;
+      const tone = stale ? 'warning' : status === 'Manuell' ? 'manual' : status === 'Automatisk' ? 'automatic' :
+        status === 'Mangler' ? 'missing' : 'warning';
+      const source = id || inactive?.entity_id || (status === 'Flere treff' ? 'Velg en av entitetene' : 'Ingen entitet koblet');
+      return `<div class="row" data-key="${field.key}">
+        <button type="button" class="binding" id="edit-${field.key}" data-edit="${field.key}"
+          aria-expanded="${open}" ${open ? 'aria-controls="binding-editor"' : ''}>
+          <span><span class="head"><span class="name">${escape(field.label)}</span>
+            <span class="tag ${tone}">${stale ? 'Lagret valg mangler' : status}</span></span>
+            <small>${stale && id ? 'Automatisk: ' : ''}${escape(source).replaceAll('_', '_<wbr>')}</small>
+            ${!id && DIAGNOSTIC_USE[field.key] ? `<small>${DIAGNOSTIC_USE[field.key]}</small>` : ''}
+          </span>
+          <span aria-hidden="true" class="pen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="${open ? 'M6 15l6-6 6 6' : 'M4 16L16 4a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1z M14 6l4 4'}"/>
+          </svg></span>
+        </button>
+        ${open ? this._rowEditor(binding) : ''}
+      </div>`;
+    }
+    _rowEditor({ field, choices, automatic, multiple, inactive, stale }) {
+      const { initial, value } = this._draft;
+      const autoText = automatic || (multiple ? 'Flere treff – ingen valgt' :
+        inactive ? 'Entiteten er deaktivert' : 'Ingen entydig kobling');
+      const readable = ['sensor', 'binary_sensor'].includes(field.domain);
+      // Put the distinguishing part first in narrow mobile pickers.
+      const unit = this._hass.devices?.[this._draft.device];
+      const prefix = unit?.name_by_user || unit?.name;
+      const label = entry => {
+        const name = this._hass.states?.[entry.entity_id]?.attributes?.friendly_name;
+        if (!name) return entry.entity_id;
+        return prefix && name.startsWith(prefix + ' ') ? name.slice(prefix.length + 1) : name;
+      };
+      const alternatives = choices.filter(e => e.entity_id !== automatic || e.entity_id === initial)
+        .sort((a, b) => label(a).localeCompare(label(b), 'nb'));
+      const hint = readable ? 'Velg en annen sensor på samme aggregat.' :
+        multiple ? 'Bare entiteter for denne funksjonen kan velges.' : 'Betjeningen er låst til riktig funksjon.';
+      return `<div class="edit" id="binding-editor" role="group" aria-labelledby="edit-${field.key}">
+        <span class="caption">Automatisk kobling</span><span class="auto-id">${escape(autoText)}</span>
+        ${stale ? `<p class="problem">Lagret valg er ikke tilgjengelig: ${escape(initial)}</p>` : ''}
+        <p>${readable && !alternatives.length ? 'Ingen andre sensorer å velge mellom.' : hint}</p>
+        ${alternatives.length ? `<label>Manuell kobling<select id="choice">
+          <option value="" disabled selected>Velg entitet …</option>
+          ${alternatives.map(e => this._option(e.entity_id, label(e) === e.entity_id ? e.entity_id :
+            label(e) + ' · ' + e.entity_id, value)).join('')}
+        </select></label><small id="draft-id" class="draft-id"></small>` : ''}
+        <div class="actions">
+          ${alternatives.length ? '<button type="button" id="save" data-action="save" class="primary">Lagre</button>' : ''}
+          <button type="button" id="reset" data-action="reset">Tilbakestill</button>
+          <button type="button" data-action="close">Lukk</button>
+        </div>
+        ${alternatives.length || initial ? '<small>Tilbakestill bruker automatisk kobling. Lagre også kortet i Home Assistant for å beholde endringen.</small>' : ''}
+      </div>`;
     }
   }
   if (!customElements.get('vsr300-card-editor')) customElements.define('vsr300-card-editor', Vsr300Editor);

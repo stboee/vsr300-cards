@@ -1,4 +1,4 @@
-# Free-cooling candidate / Frikjølingskandidat — 2.0.0
+# Free-cooling candidate / Frikjølingskandidat — 2.0.1
 
 ## English
 

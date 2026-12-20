@@ -1,4 +1,23 @@
-# Verifikasjon – 2.0.0 – 2026-12-20
+# Verifikasjon – 2.0.1 – 2026-12-21
+
+## Redigering i Entitetskoblinger
+
+- Alle 29 lokale tester for automatisk oppsett (6), nedtelling og betjening (10),
+  frikjøling (7) og Systemair Modbus 2.1.0 (6) bestod. Syntaks kontrollert med
+  `node --check vsr300-cards.js`.
+- I Chromium med simulert HA og registermetadata fra 2.0.0-kontrollen ble alle
+  96 koblinger funnet med ett delt oppslag. Kontrollert åpning og lukking av
+  én rad om gangen i alle fire editorer og visning ved 320, 390 og 680 px.
+- I Cockpit ble to manuelle valg lagret i editoren. Tilbakestilling av det ene
+  beholdt det andre. Lukk, Esc og lukking av listen forkastet utkastet.
+- To like Boost-treff kunne skilles i Kontrollpanel. Betjening av andre
+  funksjoner eller andre aggregater ble ikke tilbudt. Statuskortet beholdt
+  lokal døgnmaks og balansetoleranse 0 ved endring av en kobling.
+- Ingen tjenestekall i editortesten. Versjon 2.0.1 er ikke testet mot en
+  kjørende Home Assistant-installasjon eller et fysisk aggregat.
+
+## Historikk – 2.0.0 – 2026-12-20
+
 
 ## Automatisk oppsett
 

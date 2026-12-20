@@ -1,4 +1,4 @@
-# Innstillinger – kortpakke 2.0.0
+# Innstillinger – kortpakke 2.0.1
 
 Et valgfritt fjerde kort i samme JavaScript-pakke. Oppdater gjennom Markedsplassen eller HACS,
 last dashboardet på nytt og legg til **Systemair Innstillinger** fra kortvelgeren:

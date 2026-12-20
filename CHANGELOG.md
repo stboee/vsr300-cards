@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.1 — 2026-12-21
+
+- Edit a binding directly under **Entitetskoblinger** in all four card editors.
+  This replaces **Avanserte innstillinger** and the separate function picker.
+- Show the current entity ID, colour-coded status and automatic match. Put
+  unresolved and stale bindings first, then manual and automatic matches.
+- Apply, reset or cancel one row at a time. Keep other overrides, local sensors
+  and display options. Controls still require the same unit and function.
+- Keep the 2.0.0 configuration format. No dashboard migration is needed.
+
 ## 2.0.0 — 2026-12-20
 
 - **Breaking configuration change:** discover Systemair Modbus 2.1.0 SAVE entities

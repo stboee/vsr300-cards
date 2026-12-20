@@ -1,4 +1,4 @@
-# VSR300 Cards 2.0.0
+# VSR300 Cards 2.0.1
 
 Four Home Assistant dashboard cards for the Systemair SAVE VSR300 and
 [Systemair Modbus 2.1.0](https://github.com/Howard0000/home-assistant-systemair-modbus/releases/tag/v2.1.0).
@@ -34,7 +34,7 @@ once through HACS. Keep the existing card configurations.
 
 1. Download [vsr300-cards.js](vsr300-cards.js) using GitHub's **Download raw file** button.
 2. Copy it to `/config/www/vsr300/vsr300-cards.js` in Home Assistant. Create the `vsr300` folder if needed.
-3. Add a dashboard resource with URL **`/local/vsr300/vsr300-cards.js?v=2.0.0`** and type **JavaScript module**.
+3. Add a dashboard resource with URL **`/local/vsr300/vsr300-cards.js?v=2.0.1`** and type **JavaScript module**.
 4. Fully reload the browser, edit the dashboard and add the cards you want from the card picker.
 
 ## Configure the cards
@@ -59,9 +59,19 @@ Devices & services → Entities**. Without the countdown sensor, timed modes sho
 “Resttid ukjent” (remaining time unknown).
 
 Use **Valgfri sensor** for local inputs. The outdoor maximum is only needed for the
-free-cooling candidate assessment. **Visning** controls appearance. **Avanserte
-innstillinger** lets you override a sensor within the unit or resolve duplicate matches.
-See the [mapping reference](ENTITETSKART.md).
+free-cooling candidate assessment. **Visning** controls appearance.
+
+### Change a single binding
+
+Upgrading from cards 2.0.0 keeps your selections. If the automatic matches are
+correct, no action is needed.
+
+1. Open **Entitetskoblinger** and tap a row or its pencil to see the automatic match.
+2. Choose an alternative under **Manuell kobling** and press **Lagre** to apply it in the editor. **Tilbakestill** restores automatic matching for just that row. **Lukk** discards the pending choice.
+3. Save the card in Home Assistant to keep your changes.
+
+For controls, only matches for the same function on the same unit are offered.
+See the [mapping reference and status colours](ENTITETSKART.md).
 
 ## Upgrading from 1.x
 

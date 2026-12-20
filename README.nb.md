@@ -1,4 +1,4 @@
-# VSR300 Cards 2.0.0
+# VSR300 Cards 2.0.1
 
 Fire dashboardkort for Home Assistant og [Systemair Modbus 2.1.0](https://github.com/Howard0000/home-assistant-systemair-modbus/releases/tag/v2.1.0).
 Med ett SAVE-aggregat velger du bare kort i kortvelgeren. Har du flere, velger du aggregat i hvert kort.
@@ -32,7 +32,7 @@ HACS. Behold eksisterende kortoppsett.
 
 1. Last ned [vsr300-cards.js](vsr300-cards.js) med GitHubs **Download raw file**-knapp.
 2. Kopier filen til `/config/www/vsr300/vsr300-cards.js` i Home Assistant. Opprett mappen `vsr300` ved behov.
-3. Legg til en dashboardressurs med URL **`/local/vsr300/vsr300-cards.js?v=2.0.0`** og type **JavaScript-modul**.
+3. Legg til en dashboardressurs med URL **`/local/vsr300/vsr300-cards.js?v=2.0.1`** og type **JavaScript-modul**.
 4. Last nettlesersiden helt på nytt. Rediger dashboardet og legg til kortene du ønsker fra kortvelgeren.
 
 ## Oppsett
@@ -56,10 +56,20 @@ Enkelte diagnostikksensorer er deaktivert som standard i integrasjonen.
 Aktiver eventuelt ønsket sensor i HA under **Innstillinger → Enheter og tjenester → Entiteter**.
 Uten resttidssensoren vises «Resttid ukjent» i tidsstyrte moduser.
 
-Under **Valgfri sensor** velges bare lokale målinger. Døgnmaks trengs for
-kandidatvurderingen, ikke for rapportert frikjølingsaktivitet. **Visning** styrer
-utseendet. **Avanserte innstillinger** lar deg overstyre et sensorvalg
-på samme aggregat eller velge mellom like treff. [Alle koblinger](ENTITETSKART.md).
+**Valgfri sensor** er for lokale målinger. Døgnmaks trengs bare for
+kandidatvurderingen, ikke for rapportert frikjøling. **Visning** styrer utseendet.
+
+### Endre én kobling
+
+Fra kortversjon 2.0.0 kan du oppdatere uten å velge entiteter på nytt.
+Hvis de automatiske valgene stemmer, trenger du ikke gjøre noe.
+
+1. Åpne **Entitetskoblinger**. Trykk på raden eller blyanten for å se hva kortet finner automatisk.
+2. Velg en annen entitet under **Manuell kobling** og trykk **Lagre**. **Tilbakestill** går tilbake til automatisk valg for bare denne raden. **Lukk** forkaster et ulagret valg.
+3. Lagre selve kortet i Home Assistant når du er ferdig.
+
+For betjening kan du bare velge mellom treff på samme funksjon og aggregat.
+Se [alle koblinger og statusfarger](ENTITETSKART.md).
 
 ## Oppgradering fra 1.x
 
