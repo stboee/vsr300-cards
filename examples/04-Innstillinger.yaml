@@ -1,25 +1,3 @@
-# VSR300 – Innstillinger
-# Eksempel for v1.9.0 – ikke eksportert fra referanseinstallasjonen.
-# Kontroller entitets-ID-er og tilpass dem til din egen HA.
+# VSR300 Cards 2.0.0 – Innstillinger
 type: custom:vsr300-settings-card
-title: "Innstillinger"
-show_title: true
-entities:
-  supply_setpoint: number.systemair_save_tilluft_setpunkt_degc
-  eco_enabled: switch.systemair_save_eco_modus
-  eco_offset: number.systemair_save_oko_varmeoffset
-  regulation_mode: sensor.systemair_save_regulering
-  free_cooling_enabled: switch.systemair_save_frikjoling
-  free_cooling_active: binary_sensor.systemair_save_frikjoling_aktiv
-  free_cooling_day_min: number.systemair_save_frikjoling_dag_min_temperatur
-  free_cooling_night_high: number.systemair_save_frikjoling_natt_hoy_grense
-  free_cooling_night_low: number.systemair_save_frikjoling_natt_lav_grense
-  free_cooling_room_cancel: number.systemair_save_frikjoling_rom_avbryt_temperatur
-  cooling_start_hour: number.systemair_save_frikjoling_start_time
-  cooling_start_minute: number.systemair_save_frikjoling_start_min
-  cooling_end_hour: number.systemair_save_frikjoling_slutt_time
-  cooling_end_minute: number.systemair_save_frikjoling_slutt_min
-  cooling_min_supply: select.systemair_save_frikjoling_min_tilluft
-  cooling_min_extract: select.systemair_save_frikjoling_min_avtrekk
-show_temperature: true
-show_cooling: true
+# Ved flere SAVE-aggregater: velg i editoren eller oppgi device_id.

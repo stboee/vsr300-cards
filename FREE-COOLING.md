@@ -1,4 +1,4 @@
-# Free-cooling candidate / Frikjølingskandidat — 1.9.0
+# Free-cooling candidate / Frikjølingskandidat — 2.0.0
 
 ## English
 
@@ -43,7 +43,7 @@ restart if adding the file for the first time.
 
 Replace the source `entity_id` with your own integration entity. Check the
 resulting Statistics sensor's actual entity ID and select it as **Utetemperatur
-– maks siste 24t** in the explanations editor. `unique_id` does not force an
+– maks siste 24t** under **Valgfri sensor** in the explanations editor. `unique_id` does not force an
 entity ID. A helper created through the UI may have a different ID.
 
 Both `max_age` and `sampling_size` limit the stored samples. The example retains
@@ -56,21 +56,11 @@ Statistics uses an internal buffer, updates on source events and sample expiry,
 and can restore history through Recorder at startup. The source must be recorded
 for that history restoration. No per-second history request is introduced.
 
-### Bind the candidate inputs
+### Automatic candidate inputs
 
-Keep your existing temperature and threshold selections. In the explanations
-card, also select these four fields using your integration entities:
-
-| Field | Reference-installation example |
-|---|---|
-| Start hour / Start time | `number.systemair_save_frikjoling_start_time` |
-| Start minute / Start minutt | `number.systemair_save_frikjoling_start_min` |
-| End hour / Slutt time | `number.systemair_save_frikjoling_slutt_time` |
-| End minute / Slutt minutt | `number.systemair_save_frikjoling_slutt_min` |
-
-These are the same sources used by Settings. Existing card mappings stay
-authoritative; the four new bindings are not guessed or copied across cards.
-They are prefilled only in a new card's presets and the complete YAML example.
+After choosing the optional maximum, the other inputs are resolved automatically
+for the selected unit. Start/end hours and minutes use the same four number entities
+as Settings. Check **Entitetskoblinger** in the editor if a field is missing.
 
 The assessment requires outdoor maximum, daytime threshold, outdoor and extract
 temperatures, both night limits, room cancellation threshold and all four time
@@ -122,7 +112,7 @@ Ved inkludert `sensor/`-mappe legges listen i for eksempel
 `sensor/systemair_24h.yaml`; den hører ikke under `template:`. Behold eksisterende
 include-oppsett. Alternativt kan samme beregning opprettes som Statistikks-hjelper
 i HA: maksimum (`value_max`), 24 timer og én desimal. Kontroller faktisk entitets-ID
-og velg denne i kortet. Ikke opprett både YAML-sensor og hjelper for samme formål.
+og velg denne under **Valgfri sensor**. Ikke opprett både YAML-sensor og hjelper for samme formål.
 
 1000 målinger er en buffergrense som virker sammen med 24-timersgrensen.
 Kontroller `age_coverage_ratio` nær 1 og `buffer_usage_ratio`. Øk grensen eller
@@ -131,10 +121,8 @@ begrense antallet lagrede målinger. `source_value_valid` bekrefter siste verdi,
 ikke ubrutt datadekning. Recorder-historikk brukes ved oppstart når kilden er
 lagret der; i vanlig drift brukes statistikkbufferen.
 
-I **eksisterende forklaringskort** velger du de fire nye feltene for starttime,
-startminutt, sluttime og sluttminutt. Bruk samme number-entiteter som i
-Innstillinger; tabellen ovenfor viser referanseinstallasjonens navn. Eksisterende
-koblinger overstyres ikke, og nye koblinger kopieres ikke mellom kort.
+Start- og sluttid (timer og minutter), temperaturer og grenser kobles automatisk
+til samme aggregat som resten av kortet. Se **Entitetskoblinger** ved mangler.
 
 Rapportert aktivitet og kjent diagnostikk har prioritet. Kandidat, Venter tid,
 Dag ikke OK, For varmt, For kaldt og Rom kaldt merkes **Beregnet i kortet**.

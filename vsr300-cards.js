@@ -1,63 +1,62 @@
-/* VSR300 custom cards · version 1.9.0 · 2026-12-20
+/* VSR300 custom cards · version 2.0.0 · 2026-12-20
  * SPDX-License-Identifier: MIT
  * Copyright (c) 2026 stboee
  * Based on Systemair SVG / Kontrollpanel 4.8.1.
  * Uses Home Assistant states and services; Howard owns all Modbus communication.
- * User-specific defaults are initial entity bindings, never measurement fallbacks.
+ * Resolve SAVE entities by device and integration metadata, never by display names.
  * Source and local verification: see README.md and VERIFIKASJON.md.
  */
 (() => {
   'use strict';
-  const VERSION = '1.9.0';
-  const FIELD = (key, label, domain, defaultId, extra = {}) => ({ key, label, domain, defaultId, ...extra });
+  const VERSION = '2.0.0';
+  const FIELD = (key, label, domain, registryKey, extra = {}) => ({ key, label, domain, registryKey, ...extra });
   const SVG_FIELDS = [
-    FIELD('mode', 'Rapportert driftsmodus', 'sensor', 'sensor.systemair_save_modus'),
-    FIELD('outdoor_temperature', 'Utetemperatur', 'sensor', 'sensor.systemair_save_utetemperatur'),
-    FIELD('supply_temperature', 'Tilluftstemperatur', 'sensor', 'sensor.systemair_save_tilluftstemperatur'),
-    FIELD('extract_temperature', 'Avtrekkstemperatur', 'sensor', 'sensor.systemair_save_avtrekkstemperatur'),
-    FIELD('extract_humidity', 'Avtrekk – luftfuktighet', 'sensor', 'sensor.systemair_save_luftfuktighet'),
-    FIELD('supply_flow', 'Estimert tilluftmengde', 'sensor', 'sensor.systemair_save_tilluft_luftmengde'),
-    FIELD('extract_flow', 'Estimert avtrekksmengde', 'sensor', 'sensor.systemair_save_avkast_luftmengde'),
-    FIELD('supply_rpm', 'Tilluftvifte – turtall', 'sensor', 'sensor.systemair_save_tilluftsvifte_hastighet_rpm'),
-    FIELD('extract_rpm', 'Avtrekksvifte – turtall', 'sensor', 'sensor.systemair_save_avtrekksvifte_hastighet_rpm'),
-    FIELD('recovery_output', 'Vekslerpådrag (%)', 'sensor', 'sensor.systemair_save_varmegjenvinning'),
-    FIELD('heater_output', 'Ettervarmepådrag (%)', 'sensor', 'sensor.systemair_save_triac_after_manual_override'),
-    FIELD('heater_active', 'Varmefunksjon aktiv', 'binary_sensor', 'binary_sensor.loft_systemair_save_ettervarme_aktiv'),
-    FIELD('free_cooling_active', 'Frikjøling aktiv', 'binary_sensor', 'binary_sensor.systemair_save_frikjoling_aktiv'),
-    FIELD('countdown', 'Gjenstående modustid (sekunder)', 'sensor', 'sensor.systemair_save_countdown_mode_time'),
-    FIELD('filter_warning', 'Filtervarsel', 'binary_sensor', 'binary_sensor.systemair_save_filtervarsel'),
-    FIELD('filter_alarm', 'Filteralarm', 'binary_sensor', 'binary_sensor.systemair_save_filteralarm'),
-    FIELD('alarm_a', 'A-alarm – samlealarm', 'binary_sensor', 'binary_sensor.systemair_save_a_alarm', { optional: true, group: 'Alarmer' }),
-    FIELD('alarm_b', 'B-alarm – samlealarm', 'binary_sensor', 'binary_sensor.systemair_save_b_alarm', { optional: true, group: 'Alarmer' }),
-    FIELD('alarm_c', 'C-alarm – samlealarm', 'binary_sensor', 'binary_sensor.systemair_save_c_alarm', { optional: true, group: 'Alarmer' }),
-    FIELD('outdoor_humidity', 'Utendørs luftfuktighet – valgfri', 'sensor', 'sensor.a4_c1_38_23_90_74_9074_humidity', { optional: true, group: 'Valgfrie kilder' }),
-    FIELD('fireplace_duration', 'Innstilt Ildsted-varighet (min)', 'sensor', 'sensor.systemair_save_fireplace_mode_duration', { optional: true, group: 'Varigheter for fremdriftslinjen' }),
-    FIELD('boost_duration', 'Innstilt Boost-varighet (min)', 'number', 'number.systemair_save_oppfriskning_varighet', { optional: true, group: 'Varigheter for fremdriftslinjen' }),
-    FIELD('party_duration', 'Innstilt Party-varighet (timer)', 'number', 'number.systemair_save_party_varighet', { optional: true, group: 'Varigheter for fremdriftslinjen' }),
-    FIELD('away_duration', 'Innstilt Borte-varighet (timer)', 'number', 'number.systemair_save_borte_varighet', { optional: true, group: 'Varigheter for fremdriftslinjen' }),
-    FIELD('holiday_duration', 'Innstilt Ferie-varighet (døgn)', 'number', 'number.systemair_save_ferietid_varighet', { optional: true, group: 'Varigheter for fremdriftslinjen' }),
+    FIELD('mode', 'Rapportert driftsmodus', 'sensor', 'mode_status_text'),
+    FIELD('outdoor_temperature', 'Utetemperatur', 'sensor', 'outdoor_temperature'),
+    FIELD('supply_temperature', 'Tilluftstemperatur', 'sensor', 'supply_temperature'),
+    FIELD('extract_temperature', 'Avtrekkstemperatur', 'sensor', 'extract_temperature'),
+    FIELD('extract_humidity', 'Avtrekk – luftfuktighet', 'sensor', 'relative_moisture_extraction'),
+    FIELD('supply_flow', 'Estimert tilluftmengde', 'sensor', 'supply_air_flow_rate'),
+    FIELD('extract_flow', 'Estimert avtrekksmengde', 'sensor', 'exhaust_air_flow_rate'),
+    FIELD('supply_rpm', 'Tilluftvifte – turtall', 'sensor', 'saf_speed_rpm'),
+    FIELD('extract_rpm', 'Avtrekksvifte – turtall', 'sensor', 'eaf_speed_rpm'),
+    FIELD('recovery_output', 'Vekslerpådrag (%)', 'sensor', 'heat_recovery'),
+    FIELD('heater_output', 'Ettervarmepådrag (%)', 'sensor', 'triac_after_manual_override'),
+    FIELD('heater_active', 'Varmefunksjon aktiv', 'binary_sensor', 'heating_active'),
+    FIELD('free_cooling_active', 'Frikjøling aktiv', 'binary_sensor', 'free_cooling_active'),
+    FIELD('countdown', 'Gjenstående modustid (sekunder)', 'sensor', 'reg_countdown_mode_time', { optional: true }),
+    FIELD('filter_warning', 'Filtervarsel', 'binary_sensor', 'filter_warning_alarm'),
+    FIELD('filter_alarm', 'Filteralarm', 'binary_sensor', 'filter_alarm'),
+    FIELD('alarm_a', 'A-alarm – samlealarm', 'binary_sensor', 'a_alarm', { optional: true, group: 'Alarmer' }),
+    FIELD('alarm_b', 'B-alarm – samlealarm', 'binary_sensor', 'b_alarm', { optional: true, group: 'Alarmer' }),
+    FIELD('alarm_c', 'C-alarm – samlealarm', 'binary_sensor', 'c_alarm', { optional: true, group: 'Alarmer' }),
+    FIELD('outdoor_humidity', 'Utendørs luftfuktighet – valgfri', 'sensor', '', { optional: true, group: 'Valgfrie kilder' }),
+    FIELD('fireplace_duration', 'Innstilt Ildsted-varighet (min)', 'number', 'fireplace_mode_duration', { optional: true, group: 'Varigheter for fremdriftslinjen' }),
+    FIELD('boost_duration', 'Innstilt Boost-varighet (min)', 'number', 'refresh_mode_duration', { optional: true, group: 'Varigheter for fremdriftslinjen' }),
+    FIELD('party_duration', 'Innstilt Party-varighet (timer)', 'number', 'crowded_mode_duration', { optional: true, group: 'Varigheter for fremdriftslinjen' }),
+    FIELD('away_duration', 'Innstilt Borte-varighet (timer)', 'number', 'away_mode_duration', { optional: true, group: 'Varigheter for fremdriftslinjen' }),
+    FIELD('holiday_duration', 'Innstilt Ferie-varighet (døgn)', 'number', 'holiday_mode_duration', { optional: true, group: 'Varigheter for fremdriftslinjen' }),
   ];
   const CONTROL_FIELDS = [
-    FIELD('mode', 'Rapportert driftsmodus', 'sensor', 'sensor.systemair_save_modus'),
-    FIELD('auto_source', 'Auto – rapportert styrekilde', 'sensor', 'sensor.loft_systemair_save_auto_styrekilde'),
-    FIELD('mode_select', 'Modusvalg', 'select', 'select.systemair_save_modusvalg'),
-    FIELD('manual_speed', 'Valgt manuell viftehastighet', 'select', 'select.systemair_save_manuell_viftehastighet'),
-    FIELD('auto_button', 'Auto-knapp', 'button', 'button.systemair_save_auto'),
-    FIELD('low_button', 'Lav-knapp', 'button', 'button.systemair_save_lav'),
-    FIELD('normal_button', 'Normal-knapp', 'button', 'button.systemair_save_normal'),
-    FIELD('high_button', 'Høy-knapp', 'button', 'button.systemair_save_hoy'),
-    FIELD('boost_button', 'Boost-knapp', 'button', 'button.systemair_save_boost'),
-    FIELD('party_button', 'Party-knapp', 'button', 'button.systemair_save_party'),
-    FIELD('away_button', 'Borte-knapp', 'button', 'button.systemair_save_borte'),
-    FIELD('holiday_button', 'Ferie-knapp', 'button', 'button.systemair_save_ferie'),
-    FIELD('countdown', 'Rapportert resttid (sekunder)', 'sensor', 'sensor.systemair_save_countdown_mode_time', { optional: true }),
-    FIELD('fireplace_duration', 'Innstilt Ildsted-varighet (min)', ['number', 'sensor'], 'number.loft_systemair_vsr_300_save_peis_varighet', { optional: true, group: 'Innstilte varigheter' }),
-    FIELD('boost_duration', 'Innstilt Boost-varighet (min)', 'number', 'number.systemair_save_oppfriskning_varighet', { optional: true, group: 'Innstilte varigheter' }),
-    FIELD('party_duration', 'Innstilt Party-varighet (timer)', 'number', 'number.systemair_save_party_varighet', { optional: true, group: 'Innstilte varigheter' }),
-    FIELD('away_duration', 'Innstilt Borte-varighet (timer)', 'number', 'number.systemair_save_borte_varighet', { optional: true, group: 'Innstilte varigheter' }),
-    FIELD('holiday_duration', 'Innstilt Ferie-varighet (døgn)', 'number', 'number.systemair_save_ferietid_varighet', { optional: true, group: 'Innstilte varigheter' }),
+    FIELD('mode', 'Rapportert driftsmodus', 'sensor', 'mode_status_text'),
+    FIELD('auto_source', 'Auto – rapportert styrekilde', 'sensor', 'auto_mode_source'),
+    FIELD('mode_select', 'Modusvalg', 'select', 'mode_command'),
+    FIELD('manual_speed', 'Valgt manuell viftehastighet', 'select', 'manual_speed'),
+    FIELD('auto_button', 'Auto-knapp', 'button', 'set_auto'),
+    FIELD('low_button', 'Lav-knapp', 'button', 'fan_low'),
+    FIELD('normal_button', 'Normal-knapp', 'button', 'fan_normal'),
+    FIELD('high_button', 'Høy-knapp', 'button', 'fan_high'),
+    FIELD('boost_button', 'Boost-knapp', 'button', 'set_boost'),
+    FIELD('party_button', 'Party-knapp', 'button', 'set_party'),
+    FIELD('away_button', 'Borte-knapp', 'button', 'set_away'),
+    FIELD('holiday_button', 'Ferie-knapp', 'button', 'set_holiday'),
+    FIELD('countdown', 'Rapportert resttid (sekunder)', 'sensor', 'reg_countdown_mode_time', { optional: true }),
+    FIELD('fireplace_duration', 'Innstilt Ildsted-varighet (min)', 'number', 'fireplace_mode_duration', { optional: true, group: 'Innstilte varigheter' }),
+    FIELD('boost_duration', 'Innstilt Boost-varighet (min)', 'number', 'refresh_mode_duration', { optional: true, group: 'Innstilte varigheter' }),
+    FIELD('party_duration', 'Innstilt Party-varighet (timer)', 'number', 'crowded_mode_duration', { optional: true, group: 'Innstilte varigheter' }),
+    FIELD('away_duration', 'Innstilt Borte-varighet (timer)', 'number', 'away_mode_duration', { optional: true, group: 'Innstilte varigheter' }),
+    FIELD('holiday_duration', 'Innstilt Ferie-varighet (døgn)', 'number', 'holiday_mode_duration', { optional: true, group: 'Innstilte varigheter' }),
   ];
-  const defaults = fields => Object.fromEntries(fields.map(f => [f.key, f.defaultId]));
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const state = (states, id) => id && states[id] ? states[id].state : undefined;
   const number = (states, id) => {
@@ -106,20 +105,129 @@
     else text = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')} igjen`;
     return { text, pct, running: seconds > 0 };
   }
+  const PLATFORM = 'systemair_modbus';
+  const snapshots = new WeakMap();
+
+  // HA's display registry is immutable between registry changes. Share a single
+  // metadata lookup across cards, even across unrelated registry updates.
+  function registryFor(hass) {
+    const owner = hass.connection || hass.entities;
+    if (!owner) return null;
+    const previous = snapshots.get(owner);
+    if (previous && previous.source === hass.entities) return previous;
+    const entries = Object.values(hass.entities || {}).filter(e =>
+      e.platform === PLATFORM && e.device_id && e.entity_id && !e.disabled_by);
+    const signature = JSON.stringify(entries.map(e => [e.entity_id, e.device_id, e.translation_key, e.unique_id]));
+    if (previous && signature === previous.signature && !previous.failed) {
+      previous.source = hass.entities;
+      return previous;
+    }
+    const snapshot = { source: hass.entities, signature, entries };
+    snapshots.set(owner, snapshot);
+    // Raw diagnostic sensors have no translation_key in Systemair Modbus 2.1.
+    const ids = entries.filter(e => !e.translation_key && !e.unique_id && e.entity_id.startsWith('sensor.'))
+      .map(e => e.entity_id);
+    if (ids.length) {
+      snapshot.pending = Promise.resolve().then(() =>
+        hass.callWS({ type: 'config/entity_registry/get_entries', entity_ids: ids })
+      ).then(data => {
+        snapshot.entries = entries.map(e => {
+          const full = data[e.entity_id];
+          return full && full.platform === PLATFORM && full.device_id === e.device_id &&
+            !full.disabled_by && full.entity_id === e.entity_id ? full : e;
+        });
+      }).catch(() => { snapshot.failed = true; })
+        .finally(() => { snapshot.pending = null; });
+    }
+    return snapshot;
+  }
+
+  // Only the editor needs disabled entries. HA doesn't include them in
+  // hass.entities, nor can get_entries query them without knowing their IDs.
+  function diagnosticsFor(hass, snapshot) {
+    return snapshot.diagnostics ??= Promise.resolve().then(() =>
+      hass.callWS({ type: 'config/entity_registry/list' })
+    ).then(rows => rows.filter(e => e.platform === PLATFORM && e.device_id && e.disabled_by))
+      .catch(() => { snapshot.diagnosticError = true; return []; });
+  }
+
+  function matches(field, entry) {
+    if (!field.registryKey || !entry.entity_id.startsWith(field.domain + '.')) return false;
+    if (field.registryKey.startsWith('reg_')) {
+      return entry.unique_id === entry.config_entry_id + '_' + field.registryKey;
+    }
+    return entry.translation_key === field.registryKey;
+  }
+
+  function deviceLabel(hass, id) {
+    const device = hass.devices?.[id];
+    const name = device?.name_by_user || device?.name || device?.model || 'Systemair SAVE';
+    const area = hass.areas?.[device?.area_id]?.name;
+    return [name, area].filter(Boolean).join(' · ');
+  }
+
+  function discover(config, fields, snapshot, disabled = [], previousDevice = '') {
+    const rows = snapshot?.entries || [];
+    // Avoid claiming other controller families from the same integration.
+    const devices = [...new Set(rows.filter(e => ['mode_status_text', 'heating_active',
+      'heat_recovery_efficiency', 'free_cooling_active', 'fireplace_mode_duration']
+      .includes(e.translation_key)).map(e => e.device_id))];
+    const requested = config.device_id || (devices.length <= 1 ? previousDevice : '');
+    const device = requested ? (devices.includes(requested) ? requested : '') :
+      (devices.length === 1 ? devices[0] : '');
+    const message = device ? '' : requested ? 'Valgt aggregat finnes ikke. Kontroller aggregatet i kortoppsettet.' :
+      devices.length > 1 ? 'Flere SAVE-aggregater funnet. Velg aggregat i kortoppsettet.' :
+      'Finner ikke noe SAVE-aggregat. Kontroller Systemair Modbus og entitetsregisteret.';
+    const own = rows.filter(e => e.device_id === device);
+    const entities = {}, bindings = [];
+    for (const field of fields) {
+      const key = field.key;
+      if (!field.registryKey) {
+        entities[key] = config.entities?.[key] || '';
+        continue;
+      }
+      const options = own.filter(e => matches(field, e));
+      const readable = ['sensor', 'binary_sensor'].includes(field.domain);
+      const choices = readable ? own.filter(e => e.entity_id.startsWith(field.domain + '.')) : options;
+      const manual = config.overrides?.[key];
+      const selected = manual ? choices.find(e => e.entity_id === manual) : null;
+      const id = selected?.entity_id || (options.length === 1 ? options[0].entity_id : '');
+      const inactive = !id && disabled.find(e => e.device_id === device && matches(field, e));
+      const status = id ? (selected ? 'Valgt' : 'Automatisk') : options.length > 1 ? 'Flere treff' :
+        inactive ? 'Deaktivert' : snapshot?.pending && field.registryKey.startsWith('reg_') ? 'Henter …' : 'Mangler';
+      bindings.push({ field, id, status, choices, inactive });
+      entities[key] = id;
+    }
+    return { devices, device, message, entities, bindings };
+  }
+
+  function compactConfig(config, fields) {
+    const result = { ...config };
+    delete result.entities;
+    delete result.overrides;
+    for (const key of ['show_filter', 'show_system', 'show_electric']) delete result[key];
+    // Old Systemair IDs are hints from a specific installation, not authority
+    // to write. Keep only explicitly selected local sensors and v2 choices.
+    for (const f of fields) {
+      const group = f.registryKey ? 'overrides' : 'entities';
+      const value = config[group]?.[f.key];
+      if (typeof value === 'string' && /^[a-z_]+\.[a-z0-9_]+$/.test(value.trim())
+          && value.trim().startsWith(f.domain + '.')) {
+        (result[group] ??= {})[f.key] = value.trim();
+      }
+    }
+    if (!result.device_id) delete result.device_id;
+    return result;
+  }
+
   function normalize(config, fields, title, supportsAnimation) {
     if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('Kortoppsettet må være et objekt.');
-    if (config.entities != null && (typeof config.entities !== 'object' || Array.isArray(config.entities))) throw new Error('entities må inneholde entitetskoblingene.');
-    // A saved mapping is authoritative; clearing an input must stay cleared.
-    const entities = config.entities == null ? defaults(fields) : { ...config.entities };
-    for (const f of fields) {
-      if (entities[f.key] == null) entities[f.key] = '';
-      if (typeof entities[f.key] !== 'string') throw new Error(`Ugyldig entitetskobling: ${f.label}`);
-      entities[f.key] = entities[f.key].trim();
-      const domains = [].concat(f.domain);
-      if (entities[f.key] && (!/^[a-z_]+\.[a-z0-9_]+$/.test(entities[f.key]) || !domains.some(domain => entities[f.key].startsWith(domain + '.')))) throw new Error(`Feil entitetstype for ${f.label}: forventer ${domains.join(' eller ')}.`);
+    for (const prop of ['entities', 'overrides']) {
+      if (config[prop] != null && (typeof config[prop] !== 'object' || Array.isArray(config[prop]))) throw new Error(prop + ' må inneholde entitetskoblinger.');
     }
+    if (config.device_id != null && typeof config.device_id !== 'string') throw new Error('Ugyldig aggregat-ID.');
     if (config.show_title != null && typeof config.show_title !== 'boolean') throw new Error('Vis overskrift må være på eller av.');
-    const result = { ...config, title: config.title === undefined ? title : String(config.title ?? ''), show_title: config.show_title ?? false, entities };
+    const result = { ...compactConfig(config, fields), title: config.title === undefined ? title : String(config.title ?? ''), show_title: config.show_title ?? false };
     if (supportsAnimation) {
       result.animation = config.animation ?? 'on';
       if (!['on', 'auto', 'off'].includes(result.animation)) throw new Error('Animasjoner må være on, auto eller off.');
@@ -150,22 +258,53 @@
   class BaseCard extends HTMLElement {
     constructor() { super(); this.attachShadow({ mode: 'open' }); this._previousStates = []; }
     setConfig(config) {
-      this._config = normalize(config, this.constructor.fields, this.constructor.defaultTitle, this.constructor.supportsAnimation);
-      this._previousStates = [];
-      this._renderIfReady();
+      this._saved = normalize(config, this.constructor.fields, this.constructor.defaultTitle, this.constructor.supportsAnimation);
+      this._snapshot = undefined;
+      this._lastDevice = '';
+      this._bind(this._hass ? registryFor(this._hass) : null);
     }
     get config() { return this._config; }
     set hass(value) {
       this._hass = value;
-      const ids = Object.values(this._config?.entities || {});
-      const next = ids.map(id => value?.states?.[id]);
-      const changed = next.length !== this._previousStates.length || next.some((v, i) => v !== this._previousStates[i]);
-      if (changed || !this._rendered) { this._previousStates = next; this._renderIfReady(); }
+      if (!this._saved || !value) return;
+      const registry = registryFor(value);
+      if (registry !== this._snapshot) { this._bind(registry); return; }
+      const next = Object.values(this._config.entities).map(id => value.states?.[id]);
+      if (next.length !== this._previousStates.length || next.some((v, i) => v !== this._previousStates[i]) || !this._rendered) {
+        this._previousStates = next;
+        this._renderIfReady();
+      }
     }
     get hass() { return this._hass; }
+    _bind(snapshot) {
+      this._snapshot = snapshot;
+      const resolved = discover(this._saved, this.constructor.fields, snapshot, [], this._lastDevice);
+      if (resolved.device) this._lastDevice = resolved.device;
+      const was = this._resolution;
+      this._resolution = resolved;
+      this._config = { ...this._saved, entities: resolved.entities };
+      if (was && (was.device !== resolved.device || this.constructor.fields.some(f =>
+          !['sensor', 'binary_sensor'].includes(f.domain) && was.entities[f.key] !== resolved.entities[f.key]))) {
+        this._drafts = {};
+        this._sentDurations = {};
+        this._durationRole = null;
+        this._countdownSample = undefined;
+        this._message = this._error = '';
+      }
+      if (snapshot?.pending) snapshot.pending.then(() => {
+        if (snapshot === this._snapshot && this._resolution === resolved) this._bind(snapshot);
+      });
+      this._previousStates = Object.values(resolved.entities).map(id => this._hass?.states?.[id]);
+      this._renderIfReady();
+    }
     _renderIfReady() {
       if (!this._config || !this._hass) return;
-      this._render(); this._rendered = true;
+      if (this._resolution?.message) {
+        this._stopCountdownTimer?.();
+        this._stopCoolingClock?.();
+        this.shadowRoot.innerHTML = `<style>${SHARED_STYLE}</style><ha-card>${this._heading()}<div class="notice" role="status">${escape(this._resolution.message)}</div></ha-card>`;
+      } else this._render();
+      this._rendered = true;
     }
     _heading() { return this._config.show_title && this._config.title ? `<h2>${escape(this._config.title)}</h2>` : ''; }
     _missing() {
@@ -178,9 +317,19 @@
     }
     getCardSize() { return 8; }
     getGridOptions() { return { columns: 12, rows: 'auto', min_columns: 6 }; }
-    static getStubConfig() { return { title: this.defaultTitle, show_title: false, ...(this.supportsAnimation ? { animation: 'on' } : {}), entities: defaults(this.fields) }; }
-    static getConfigForm() {
-      const fields = this.fields;
+    static getStubConfig() { return { title: this.defaultTitle, show_title: false, ...(this.supportsAnimation ? { animation: 'on' } : {}) }; }
+    static async getConfigElement() {
+      // HA loads form components lazily. Its built-in entities editor imports ha-form.
+      if (!customElements.get('ha-form') && window.loadCardHelpers) {
+        const helpers = await window.loadCardHelpers();
+        const builtin = helpers.createCardElement({ type: 'entities', entities: [] });
+        await builtin.constructor.getConfigElement?.();
+      }
+      const editor = document.createElement('vsr300-card-editor');
+      editor.cardType = this;
+      return editor;
+    }
+    static optionForm() {
       return {
         schema: [
           { name: 'show_title', default: false, selector: { boolean: {} } },
@@ -188,10 +337,9 @@
           ...(this.supportsAnimation ? [{ name: 'animation', required: true, default: 'on', selector: { select: { mode: 'dropdown', options: [
             { value: 'on', label: 'På' }, { value: 'auto', label: 'Auto – følg enheten' }, { value: 'off', label: 'Av' },
           ] } } }] : []),
-          { name: 'entities', type: 'expandable', title: 'Entitetskoblinger', schema: fields.map(f => ({ name: f.key, required: !f.optional, selector: { entity: { filter: { domain: f.domain } } } })) },
         ],
-        computeLabel: schema => ({ title: 'Overskrift', show_title: 'Vis overskrift', animation: 'Animasjoner' })[schema.name] || fields.find(f => f.key === schema.name)?.label || schema.name,
-        computeHelper: schema => schema.name === 'animation' ? 'På er standard. Auto følger enhetens valg for redusert bevegelse.' : schema.name === 'title' ? 'Vises bare når Vis overskrift er slått på.' : fields.find(f => f.key === schema.name)?.optional ? 'Valgfri kobling. Kan stå tom.' : undefined,
+        computeLabel: schema => ({ title: 'Overskrift', show_title: 'Vis overskrift', animation: 'Animasjoner' })[schema.name] || schema.name,
+        computeHelper: schema => schema.name === 'animation' ? 'På er standard. Auto følger enhetens valg for redusert bevegelse.' : schema.name === 'title' ? 'Vises bare når Vis overskrift er slått på.' : undefined,
       };
     }
   }
@@ -837,7 +985,11 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
       if(!commands.length){delete this._drafts[draftKey];this._message='Valget er allerede rapportert.';this._renderIfReady();return;}
       this._pendingFocus=this.shadowRoot.activeElement?.dataset.focusKey;this._busy=true;this._message='Sender innstilling …';this._renderIfReady();let sent=0;
       try{
-        for(const command of commands){await this._hass.callService(command.domain,command.service,command.data);sent++;}
+        for (const command of commands) {
+          if (this._config.entities[command.role] !== command.data.entity_id || !this._entity(command.role) || this._entity(command.role).state === 'unavailable') throw new Error('Entitetskobling endret.');
+          await this._hass.callService(command.domain, command.service, command.data);
+          sent++;
+        }
         delete this._drafts[draftKey];this._message='Innstilling sendt. Verdiene viser siste rapportering.';
       }catch(error){this._message='';this._error=sent?'Bare deler av klokkeslettet ble sendt. Kontroller rapporterte verdier før nytt forsøk.':'Kunne ikke sende innstillingen. Kontroller integrasjonen og prøv igjen.';}
       finally{this._busy=false;this._renderIfReady();this._pendingFocus=undefined;}
@@ -863,15 +1015,6 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     static fields = CONTROL_FIELDS;
     static defaultTitle = '';
     static settingFields = CONTROL_FIELDS.filter(field=>field.key.endsWith('_duration'));
-    static getConfigForm(){
-      const form=super.getConfigForm(),helper=form.computeHelper;
-      form.computeHelper=field=>{
-        if(field.name==='countdown')return 'Velg samme resttidssensor som i Cockpit. Aktiv modus telles ned lokalt mellom HA-avlesningene.';
-        if(field.name==='fireplace_duration')return 'Velg Peis – varighet (number) fra Systemair Modbus 2.1.0 for å redigere. En sensor gir bare avlesning.';
-        return helper(field);
-      };
-      return form;
-    }
     connectedCallback(){this._updateCountdown();}
     disconnectedCallback(){this._stopCountdownTimer();}
     setConfig(config){this._sentDurations={};this._countdownSample=undefined;super.setConfig(config);}
@@ -971,7 +1114,7 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
         const sent=this._sentDuration(role);
         content=this._numberControl(role,name+' ('+({min:'minutter',t:'timer',d:'døgn'})[mode.unit]+')',{submitLabel:'Lagre',actions,...(sent?{value:String(sent.value),note:`Sendt ${sent.value} ${mode.unit}. Venter på bekreftet varighet fra HA.`}:{})});
       }else{
-        const explanation=role==='fireplace_duration'&&!this._isNumberRole(role)?'Velg Peis – varighet (number) fra Systemair Modbus 2.1.0 i kortets entitetskoblinger for å redigere.':!this._config.entities[role]?'Velg varighetsentiteten i kortets oppsett for å kunne redigere den.':'Varigheten kan ikke redigeres nå. Kontroller entitetens verdi og grenser.';
+        const explanation=role==='fireplace_duration'&&!this._isNumberRole(role)?'Kontroller Peis – varighet i Systemair Modbus 2.1.0.':!this._config.entities[role]?'Varighet mangler. Kontroller entitetskoblingene i kortoppsettet.':'Varigheten kan ikke redigeres nå. Kontroller entitetens verdi og grenser.';
         content=`<div class="readout duration-readonly"><span>Rapportert varighet</span><button type="button" class="info-button" data-info-role="${role}" data-focus-key="info-${role}" ${this._entity(role)?'':'disabled'}>${escape(this._display(role))}</button><small>${explanation} Start bruker varigheten som allerede ligger i aggregatet.</small></div><div class="duration-actions"><button class="apply duration-start" type="button" data-action="${action}" data-focus-key="start-${role}" ${this._busy||!startAvailable?'disabled':''}>Start</button>${close}</div>`;
       }
       return`<section id="duration-settings" class="settings-panel duration-panel" aria-labelledby="duration-title"><div class="panel-title"><ha-icon icon="${mode.icon}" aria-hidden="true"></ha-icon><h3 id="duration-title">${name} · varighet og start</h3></div>${remaining}${content}${startAvailable?'':'<p class="duration-help">Start er utilgjengelig. Kontroller modusentiteten i kortets oppsett.</p>'}</section>`;
@@ -1014,46 +1157,44 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
       let command;try{command=this._modeCommand(action);}catch(error){this._error=error.message;this._renderIfReady();return;}
       const mode=CONTROL_MODES.find(mode=>mode.action===action);
       if(mode&&!window.confirm(`Starte ${mode.name}-modus?`))return;
-      this._busy=true;this._serviceError='';this._error='';this._message='';this._render();
+      this._busy=true;this._serviceError='';this._error='';this._message='';this._renderIfReady();
       try{await this._hass.callService(command.domain,command.service,command.data);}
       catch(error){this._serviceError='Kunne ikke endre modus. Kontroller integrasjonens status i Home Assistant.';console.warn('VSR300: service call failed',error);}
-      finally{this._busy=false;this._render();}
+      finally{this._busy=false;this._renderIfReady();}
     }
   }
 
   const explanationField = (key, extra = {}) => ({ ...[...SVG_FIELDS, ...CONTROL_FIELDS].find(f => f.key === key), ...extra });
   const EXPLANATION_FIELDS = [
     ...['supply_flow', 'extract_flow', 'supply_temperature', 'extract_temperature', 'free_cooling_active', 'heater_active', 'heater_output', 'mode', 'auto_source'].map(key => explanationField(key)),
-    FIELD('free_cooling_enabled', 'Frikjøling – tillatt', 'switch', 'switch.systemair_save_frikjoling'),
-    FIELD('eco_enabled', 'ECO – aktivert', 'switch', 'switch.systemair_save_eco_modus'),
-    FIELD('eco_active', 'ECO – rapportert aktiv', 'binary_sensor', 'binary_sensor.loft_systemair_save_eco_aktiv'),
-    FIELD('cooker_hood_active', 'Kjøkkenhette – rapportert aktiv', 'binary_sensor', 'binary_sensor.systemair_save_kjokkenhette_aktiv'),
+    FIELD('free_cooling_enabled', 'Frikjøling – tillatt', 'switch', 'free_cooling'),
+    FIELD('eco_enabled', 'ECO – aktivert', 'switch', 'eco_mode'),
+    FIELD('eco_active', 'ECO – rapportert aktiv', 'binary_sensor', 'eco_mode_active'),
+    FIELD('cooker_hood_active', 'Kjøkkenhette – rapportert aktiv', 'binary_sensor', 'cooker_hood_active'),
     ...['supply_rpm', 'extract_rpm', 'outdoor_temperature'].map(key => explanationField(key, { optional: true })),
-    FIELD('free_cooling_state', 'Frikjøling – rapportert tilstand (valgfri)', 'sensor', '', { optional: true }),
-    FIELD('free_cooling_reliable', 'Frikjøling – temperaturer pålitelige (valgfri)', 'binary_sensor', 'binary_sensor.loft_systemair_save_frikjoling_temperaturer_palitelige', { optional: true }),
-    FIELD('outdoor_max_24h', 'Utetemperatur – maks siste 24t (valgfri)', 'sensor', 'sensor.systemair_ute_max_siste_24t', { optional: true }),
-    FIELD('free_cooling_day_min', 'Frikjøling – daggrense (°C, valgfri)', 'number', 'number.systemair_save_frikjoling_dag_min_temperatur', { optional: true }),
-    FIELD('free_cooling_night_high', 'Frikjøling – natt høy (°C, valgfri)', 'number', 'number.systemair_save_frikjoling_natt_hoy_grense', { optional: true }),
-    FIELD('free_cooling_night_low', 'Frikjøling – natt lav (°C, valgfri)', 'number', 'number.systemair_save_frikjoling_natt_lav_grense', { optional: true }),
-    FIELD('free_cooling_room_cancel', 'Frikjøling – rom avbryt (°C, valgfri)', 'number', 'number.systemair_save_frikjoling_rom_avbryt_temperatur', { optional: true }),
-    FIELD('cooling_start_hour', 'Frikjøling – start time (valgfri)', 'number', 'number.systemair_save_frikjoling_start_time', { optional: true }),
-    FIELD('cooling_start_minute', 'Frikjøling – start minutt (valgfri)', 'number', 'number.systemair_save_frikjoling_start_min', { optional: true }),
-    FIELD('cooling_end_hour', 'Frikjøling – slutt time (valgfri)', 'number', 'number.systemair_save_frikjoling_slutt_time', { optional: true }),
-    FIELD('cooling_end_minute', 'Frikjøling – slutt minutt (valgfri)', 'number', 'number.systemair_save_frikjoling_slutt_min', { optional: true }),
-    FIELD('electric_power', 'Målt elektrisk effekt (W/kW, valgfri)', 'sensor', 'sensor.vsr300_power', { optional: true }),
-    FIELD('electric_energy', 'Målt energi (valgfri)', 'sensor', 'sensor.vsr300_energy', { optional: true }),
-    FIELD('supply_setpoint', 'Tilluftsettpunkt (valgfri)', 'number', 'number.systemair_save_tilluft_setpunkt_degc', { optional: true }),
-    FIELD('eco_offset', 'ECO – senking av ettervarmegrense (valgfri)', 'number', 'number.systemair_save_oko_varmeoffset', { optional: true }),
-    FIELD('overheat_temperature', 'Overheat-temperatur (valgfri)', 'sensor', 'sensor.systemair_save_overheat_temperature', { optional: true }),
-    FIELD('air_quality', 'Rapportert luftkvalitetsnivå (valgfri)', 'sensor', 'sensor.systemair_save_luftkvalitet', { optional: true }),
-    FIELD('regulation_mode', 'Reguleringstype', 'sensor', 'sensor.systemair_save_regulering', { optional: true }),
-    FIELD('active_season', 'Behovsstyring – sesong', 'sensor', 'sensor.systemair_save_aktiv_sesong', { optional: true }),
+    FIELD('free_cooling_state', 'Frikjøling – rapportert tilstand (valgfri)', 'sensor', 'reg_free_cooling_state', { optional: true }),
+    FIELD('free_cooling_reliable', 'Frikjøling – temperaturer pålitelige (valgfri)', 'binary_sensor', 'free_cooling_reliable_temperatures', { optional: true }),
+    FIELD('outdoor_max_24h', 'Utetemperatur – maks siste 24t (valgfri)', 'sensor', '', { optional: true }),
+    FIELD('free_cooling_day_min', 'Frikjøling – daggrense (°C, valgfri)', 'number', 'free_cooling_daytime_min_temp', { optional: true }),
+    FIELD('free_cooling_night_high', 'Frikjøling – natt høy (°C, valgfri)', 'number', 'free_cooling_night_high_limit', { optional: true }),
+    FIELD('free_cooling_night_low', 'Frikjøling – natt lav (°C, valgfri)', 'number', 'free_cooling_night_low_limit', { optional: true }),
+    FIELD('free_cooling_room_cancel', 'Frikjøling – rom avbryt (°C, valgfri)', 'number', 'free_cooling_room_cancel_temp', { optional: true }),
+    FIELD('cooling_start_hour', 'Frikjøling – start time (valgfri)', 'number', 'free_cooling_start_time_h', { optional: true }),
+    FIELD('cooling_start_minute', 'Frikjøling – start minutt (valgfri)', 'number', 'free_cooling_start_time_m', { optional: true }),
+    FIELD('cooling_end_hour', 'Frikjøling – slutt time (valgfri)', 'number', 'free_cooling_end_time_h', { optional: true }),
+    FIELD('cooling_end_minute', 'Frikjøling – slutt minutt (valgfri)', 'number', 'free_cooling_end_time_m', { optional: true }),
+    FIELD('supply_setpoint', 'Tilluftsettpunkt (valgfri)', 'number', 'supply_air_setpoint', { optional: true }),
+    FIELD('eco_offset', 'ECO – senking av ettervarmegrense (valgfri)', 'number', 'eco_heat_offset', { optional: true }),
+    FIELD('overheat_temperature', 'Overheat-temperatur (valgfri)', 'sensor', 'reg_overheat_temperature', { optional: true }),
+    FIELD('air_quality', 'Rapportert luftkvalitetsnivå (valgfri)', 'sensor', 'iaq_level_text', { optional: true }),
+    FIELD('regulation_mode', 'Reguleringstype', 'sensor', 'regulation_mode_text', { optional: true }),
+    FIELD('active_season', 'Behovsstyring – sesong', 'sensor', 'active_season', { optional: true }),
     explanationField('recovery_output', { optional: true }),
-    FIELD('recovery_efficiency', 'Beregnet temperaturvirkningsgrad', 'sensor', 'sensor.loft_systemair_vsr_300_save_varmegjenvinning_virkningsgrad_beregnet', { optional: true }),
-    FIELD('exhaust_temperature', 'Beregnet avkasttemperatur', 'sensor', 'sensor.systemair_save_beregnet_avkasttemperatur', { optional: true }),
-    FIELD('legacy_triac', 'Eldre TRIAC-råsignal (IR14381)', 'sensor', 'sensor.systemair_save_triac_control_signal', { optional: true }),
-    FIELD('legacy_eco', 'Eldre ECO-status (IR2506)', 'binary_sensor', 'binary_sensor.systemair_save_oko_funksjon_aktiv', { optional: true }),
-    FIELD('pressure_guard_active', 'Trykkvakt – rapportert funksjon', 'binary_sensor', 'binary_sensor.systemair_save_trykkvakt_aktiv', { optional: true }),
+    FIELD('recovery_efficiency', 'Beregnet temperaturvirkningsgrad', 'sensor', 'heat_recovery_efficiency', { optional: true }),
+    FIELD('exhaust_temperature', 'Beregnet avkasttemperatur', 'sensor', 'calculated_exhaust_temperature', { optional: true }),
+    FIELD('legacy_triac', 'Eldre TRIAC-råsignal (IR14381)', 'sensor', 'reg_triac_control_signal', { optional: true }),
+    FIELD('legacy_eco', 'Eldre ECO-status (IR2506)', 'binary_sensor', 'eco_function_active', { optional: true }),
+    FIELD('pressure_guard_active', 'Trykkvakt – rapportert funksjon', 'binary_sensor', 'pressure_guard_active', { optional: true }),
   ];
   const EXPLANATION_TOPICS = [
   {
@@ -1135,26 +1276,11 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
       "overheat_temperature",
       "supply_temperature",
       "supply_setpoint",
-      "electric_power",
       "eco_active",
       "regulation_mode"
     ],
     "technicalRoles": [
       "legacy_triac"
-    ]
-  },
-  {
-    "key": "electric",
-    "name": "Elektrisk",
-    "title": "Elektrisk forbruk",
-    "icon": "mdi:flash",
-    "text": "**Elektrisk** er målt elektrisk effekt fra en valgfri effektmåler på aggregatet, for eksempel Shelly.\n\nDette inkluderer:\n- vifter\n- styringselektronikk\n- eventuell elektrisk ettervarme\n\nTolkning:\n- Lav effekt: vanlig viftedrift uten ettervarme.\n- Moderat/høyere effekt: høyere viftehastighet, for eksempel frikjøling, boost eller kjøkkenhette.\n- Tydelig høy effekt: ofte ettervarme.",
-    "roles": [
-      "electric_power",
-      "electric_energy",
-      "heater_output",
-      "supply_rpm",
-      "extract_rpm"
     ]
   },
   {
@@ -1362,19 +1488,15 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
         if (config[key] != null && typeof config[key] !== 'boolean') throw new Error('Emnevalg må være på eller av.');
         visibility[key] = config[key] ?? initial;
       }
-      // Retired source is ignored, including in old saved configurations.
-      const entities = config.entities == null ? config.entities : { ...config.entities };
-      if (entities) delete entities.free_cooling_diagnosis;
-      super.setConfig({ ...config, entities, ...visibility, show_title: config?.show_title ?? true, show_sources: config?.show_sources ?? false, balance_tolerance: tolerance });
+      super.setConfig({ ...config, ...visibility, show_title: config?.show_title ?? true, show_sources: config?.show_sources ?? false, balance_tolerance: tolerance });
     }
     static getStubConfig() { return { ...super.getStubConfig(), show_title: true, show_sources: false, balance_tolerance: 15, ...Object.fromEntries(Object.values(EXTRA_TOPIC_OPTIONS).map(([key, , initial]) => [key, initial])) }; }
-    static getConfigForm() {
-      const form = super.getConfigForm(), helper = form.computeHelper, label = form.computeLabel;
+    static optionForm() {
+      const form = super.optionForm(), label = form.computeLabel;
       form.schema.find(field => field.name === 'show_title').default = true;
       form.schema.splice(2, 0, { name: 'show_sources', default: false, selector: { boolean: {} } }, { name: 'balance_tolerance', default: 15, selector: { number: { min: 0, mode: 'box', unit_of_measurement: 'm³/h' } } });
       form.schema.splice(4, 0, ...Object.values(EXTRA_TOPIC_OPTIONS).map(([name, , initial]) => ({ name, default: initial, selector: { boolean: {} } })));
       form.computeLabel = field => ({ show_sources: 'Vis entitets-ID-er i forklaringene', balance_tolerance: 'Grense for markering av estimert ubalanse', ...Object.fromEntries(Object.values(EXTRA_TOPIC_OPTIONS).map(([key, text]) => [key, text])) })[field.name] || label(field);
-      form.computeHelper = field => ['recovery_efficiency', 'exhaust_temperature'].includes(field.name) ? 'Velg beregnet verdi fra samme SAVE-aggregat. Bruk Varmegjenvinner – utgang kun for vekslerpådrag.' : field.name === 'outdoor_max_24h' ? 'Historikkbasert HA-statistikksensor for kandidatvurderingen. Se installasjonsveiledningen for oppsett. Kortet oppretter ingen døgnsensor.' : ['cooling_start_hour', 'cooling_start_minute', 'cooling_end_hour', 'cooling_end_minute'].includes(field.name) ? 'Velg samme integrasjonsentitet som i Innstillinger. Alle fire tidsverdier trengs for kandidatvurderingen.' : field.name === 'electric_power' ? 'Valgfri faktisk måling, for eksempel Shelly. Brukes ikke i Huslast-beregningen.' : helper(field);
       return form;
     }
     _visibleTopics() { return EXPLANATION_TOPICS.filter(topic => !EXTRA_TOPIC_OPTIONS[topic.key] || this._config[EXTRA_TOPIC_OPTIONS[topic.key][0]]); }
@@ -1392,7 +1514,6 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
         return !unit || ['m³/h', 'm3/h'].includes(unit) ? value : unit === 'l/s' ? value * 3.6 : null;
       }
       if (kind === 'temperature') return !unit || unit === '°C' ? value : unit === '°F' ? (value - 32) * 5 / 9 : null;
-      if (kind === 'power') return !unit || unit === 'W' ? value : unit === 'kW' ? value * 1000 : null;
       return value;
     }
     _freeCoolingCandidate(now = Date.now()) {
@@ -1486,7 +1607,7 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
       const unbalanced = difference !== null && difference !== 0 && Math.abs(difference) >= this._config.balance_tolerance;
       const load = supply === null || supplyT === null || extractT === null ? null : 0.335 * supply * (extractT - supplyT);
       const cooling = binary(s, e.free_cooling_active), eco = binary(s, e.eco_active), enabled = binary(s, e.eco_enabled), hood = binary(s, e.cooker_hood_active), heat = binary(s, e.heater_active);
-      const heater = number(s, e.heater_output), power = this._quantity('electric_power', 'power');
+      const heater = number(s, e.heater_output);
       const mode = this._raw('mode'), source = this._raw('auto_source');
       const loadLabel = load === null ? 'Ukjent' : Math.round(Math.abs(load)) === 0 ? '≈ 0 W' : load < 0 ? `≈ ${Math.abs(load).toFixed(0)} W varme` : `≈ ${load.toFixed(0)} W${cooling === true ? ' kjøl' : cooling === false ? ' tap' : ''}`;
       return {
@@ -1495,7 +1616,6 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
         eco: { label: `${enabled === null ? 'Valg ukjent' : enabled ? 'På' : 'Av'} · ${eco === null ? 'status ukjent' : eco ? 'Aktiv' : 'Inaktiv'}`, tone: eco === null || enabled === null ? 'attention' : eco ? 'active' : 'neutral', kind: 'Rapportert' },
         hood: { label: hood === null ? 'Ukjent' : hood ? 'Aktiv' : 'Av', tone: hood === null ? 'attention' : hood ? 'active' : 'neutral', kind: 'Rapportert' },
         heater: { label: heater === null ? 'Pådrag ukjent' : `${heat === null ? 'Ukjent · ' : ''}${heater.toFixed(0)} %`, tone: heater === null || heat === null ? 'attention' : 'neutral', detailTone: heat === null ? 'attention' : heat ? 'active' : null, kind: heat === null ? 'Varmestatus ukjent' : heat ? 'Varmefunksjon aktiv' : 'Varmefunksjon inaktiv' },
-        electric: { label: power === null ? 'Ikke tilgjengelig' : `${power.toFixed(0)} W`, tone: power === null && e.electric_power ? 'attention' : 'neutral', kind: 'Valgfri måling' },
         house_load: { label: loadLabel, tone: load === null ? 'attention' : 'neutral', kind: 'Beregnet i kortet' },
         auto: { label: !Object.hasOwn(MODE_NAMES, mode) ? 'Modus ukjent' : mode !== 'auto' ? 'Ikke aktiv' : AUTO_NAMES[source] || 'Styrekilde ukjent', tone: !Object.hasOwn(MODE_NAMES, mode) || mode === 'auto' && !Object.hasOwn(AUTO_NAMES, source) ? 'attention' : mode === 'auto' && source === 'configuration_fault' ? 'danger' : 'neutral', kind: 'Rapportert styrekilde' },
         temperature: { label: this._raw('supply_setpoint') ? this._value('supply_setpoint') : 'Settpunkt ukjent', tone: this._raw('supply_setpoint') ? 'neutral' : 'attention', detailTone: this._raw('regulation_mode') ? null : 'attention', kind: ({supply_air:'Tilluft',room:'Rom',exhaust:'Avtrekk'})[this._raw('regulation_mode')] || 'Regulering ukjent' },
@@ -1539,7 +1659,7 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
         const icon = { active: 'check-circle-outline', attention: 'alert-outline', unknown: 'help-circle-outline' }[status.quality];
         return `<h3 id="explanation-title">${escape(topic.title)}</h3>
           <div class="assessment" role="status" data-quality="${status.quality}"><ha-icon icon="mdi:${icon}" aria-hidden="true"></ha-icon>${escape(status.assessment)}</div>
-          ${missing.length ? `<div class="notice">Velg i Entitetskoblinger: ${escape(missing.join(', '))}.</div>` : ''}
+          ${missing.length ? `<div class="notice">Kontroller under Entitetskoblinger: ${escape(missing.join(', '))}.</div>` : ''}
           ${same ? '<div class="notice">Velg forskjellige sensorer for pådrag og beregnet virkningsgrad.</div>' : ''}
           ${this._entityRows(topic.roles)}${explanationHtml(text)}${this._closeButton()}`;
       }
@@ -1570,12 +1690,12 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
   const settingsField = (role, extra = {}) => ({ ...EXPLANATION_FIELDS.find(field => field.key === role), optional: true, ...extra });
   const SETTINGS_FIELDS = [
     ...['supply_setpoint','eco_enabled','eco_offset','regulation_mode','free_cooling_enabled','free_cooling_active','free_cooling_day_min','free_cooling_night_high','free_cooling_night_low','free_cooling_room_cancel'].map(role => settingsField(role)),
-    FIELD('cooling_start_hour','Frikjøling – start time','number','number.systemair_save_frikjoling_start_time',{optional:true}),
-    FIELD('cooling_start_minute','Frikjøling – start minutt','number','number.systemair_save_frikjoling_start_min',{optional:true}),
-    FIELD('cooling_end_hour','Frikjøling – slutt time','number','number.systemair_save_frikjoling_slutt_time',{optional:true}),
-    FIELD('cooling_end_minute','Frikjøling – slutt minutt','number','number.systemair_save_frikjoling_slutt_min',{optional:true}),
-    FIELD('cooling_min_supply','Frikjøling – minste tilluftnivå','select','select.systemair_save_frikjoling_min_tilluft',{optional:true}),
-    FIELD('cooling_min_extract','Frikjøling – minste avtrekksnivå','select','select.systemair_save_frikjoling_min_avtrekk',{optional:true}),
+    FIELD('cooling_start_hour', 'Frikjøling – start time', 'number', 'free_cooling_start_time_h',{optional:true}),
+    FIELD('cooling_start_minute', 'Frikjøling – start minutt', 'number', 'free_cooling_start_time_m',{optional:true}),
+    FIELD('cooling_end_hour', 'Frikjøling – slutt time', 'number', 'free_cooling_end_time_h',{optional:true}),
+    FIELD('cooling_end_minute', 'Frikjøling – slutt minutt', 'number', 'free_cooling_end_time_m',{optional:true}),
+    FIELD('cooling_min_supply', 'Frikjøling – minste tilluftnivå', 'select', 'free_cooling_min_saf',{optional:true}),
+    FIELD('cooling_min_extract', 'Frikjøling – minste avtrekksnivå', 'select', 'free_cooling_min_eaf',{optional:true}),
   ];
   const SETTING_SECTIONS = [
     {key:'temperature',name:'Temperatur og ECO',icon:'mdi:thermometer'},
@@ -1654,12 +1774,11 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
       super.setConfig({...config,...options,show_title:config.show_title??true});
     }
     static getStubConfig(){return{...super.getStubConfig(),show_title:true,...Object.fromEntries(SETTING_SECTIONS.map(s=>['show_'+s.key,true]))};}
-    static getConfigForm(){
-      const form=super.getConfigForm(),label=form.computeLabel;
+    static optionForm(){
+      const form=super.optionForm(),label=form.computeLabel;
       form.schema.find(f=>f.name==='show_title').default=true;
       form.schema.splice(2,0,...SETTING_SECTIONS.map(s=>({name:'show_'+s.key,default:true,selector:{boolean:{}}})));
       form.computeLabel=f=>SETTING_SECTIONS.find(s=>'show_'+s.key===f.name)?'Vis '+SETTING_SECTIONS.find(s=>'show_'+s.key===f.name).name:label(f);
-      form.computeHelper=f=>SETTINGS_FIELDS.find(x=>x.key===f.name)?'Valgfri kobling. Bruk din egen entitet eller tøm feltet.':undefined;
       return form;
     }
     getCardSize(){return this._section?15:6;}
@@ -1728,7 +1847,188 @@ const portRow = (role, x, y, height, content) => `<g ${action(role)}><rect class
     }
   }
 
-  // Home Assistant renders native graphical editors from getConfigForm().
+  const DIAGNOSTIC_USE = {
+    countdown: 'Uten denne vises ikke gjenstående tid i tidsstyrte moduser.',
+    free_cooling_state: 'Gir blant annet dagfase og temperaturdiagnostikk.',
+    free_cooling_reliable: 'Viser om temperaturene kan brukes til frikjøling.',
+    overheat_temperature: 'Ekstra temperaturinformasjon i forklaringen om ettervarme.',
+    legacy_eco: 'Eldre ECO-signal, kun til sammenligning.',
+    legacy_triac: 'Eldre TRIAC-signal. Prosentvis pådrag hentes fra en annen sensor.',
+  };
+  class Vsr300Editor extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+      this.shadowRoot.innerHTML = `<style>
+        :host{display:block;color:var(--primary-text-color);font:inherit}
+        *{box-sizing:border-box}h3,p{margin:0}h3{font-size:16px;line-height:1.4;font-weight:600}
+        .panel,details{border:1px solid var(--divider-color,#8797a54d);border-radius:15px;margin:12px 0;overflow:hidden}
+        .panel,.body{padding:15px}.unit{display:flex;align-items:center;gap:12px}
+        .unit ha-icon{color:var(--primary-color,#0388cc);--mdc-icon-size:28px}
+        .unit div{min-width:0;overflow-wrap:anywhere}
+        .eyebrow,small,p{display:block;font-size:13px;line-height:1.5;color:var(--secondary-text-color,inherit)}
+        .eyebrow{font-size:11px;letter-spacing:.08em;font-weight:600;text-transform:uppercase}
+        .meter{height:6px;border-radius:5px;background:var(--divider-color,#8797a54d);margin:15px 0 8px;overflow:hidden}
+        .meter div{height:100%;background:var(--primary-color,#0388cc)}
+        .stats{font-weight:600;font-size:14px}.problem{margin:7px 0;border-left:3px solid var(--warning-color,#dd8d16);padding-left:10px}
+        summary{padding:14px 15px;font-weight:600;cursor:pointer}details[open] summary{border-bottom:1px solid var(--divider-color,#8797a54d)}
+        summary::marker{color:var(--primary-color,#0388cc)}
+        label{display:block;font-size:14px;font-weight:500;margin:12px 0}
+        select,button{min-height:44px;font:inherit;color:inherit;border:1px solid var(--divider-color,#8797a54d);border-radius:9px;background:var(--card-background-color,Canvas);padding:9px;cursor:pointer}
+        select{width:100%;margin-top:5px;text-overflow:ellipsis}
+        select:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
+        button{color:var(--primary-color,#0388cc);margin-top:10px;font-weight:600}
+        .row{padding:9px 0;border-bottom:1px solid var(--divider-color,#8797a54d);font-size:14px;overflow-wrap:anywhere}
+        .row:last-child{border-bottom:none}.row span{font-weight:500}
+        .row small{font-size:12px;margin-top:3px}.row em{font-style:normal;font-size:12px;font-weight:600}
+        .row em:before{content:" · "}
+        #choices{margin:10px 0}ha-form{display:block}#choices small{overflow-wrap:anywhere}
+      </style>
+      <div class="panel" id="summary" aria-live="polite"></div>
+      <div id="external"></div>
+      <details><summary>Visning</summary><div class="body"><ha-form id="appearance"></ha-form></div></details>
+      <details><summary>Entitetskoblinger</summary><div class="body" id="rows"></div></details>
+      <details><summary>Avanserte innstillinger</summary><div class="body" id="advanced"></div></details>`;
+      this.shadowRoot.addEventListener('change', event => this._change(event.target));
+      this.shadowRoot.addEventListener('click', event => {
+        if (event.target.id === 'tidy') this._emit(this._config);
+        if (event.target.id === 'reset') this._emit({ ...this._config, overrides: undefined });
+      });
+    }
+    _el(id) { return this.shadowRoot.getElementById(id); }
+    setConfig(config) {
+      this._config = config;
+      this._update();
+    }
+    set hass(hass) {
+      const old = this._hass;
+      this._hass = hass;
+      if (old?.entities !== hass.entities || old?.devices !== hass.devices ||
+          old?.areas !== hass.areas || old?.connection !== hass.connection || !this._result) this._update();
+      else this.shadowRoot.querySelectorAll('ha-form').forEach(form => { form.hass = hass; });
+    }
+    _emit(config) {
+      this._config = compactConfig(config, this.cardType.fields);
+      this._update();
+      this.dispatchEvent(new CustomEvent('config-changed', {
+        bubbles: true, composed: true, detail: { config: this._config },
+      }));
+    }
+    _change(target) {
+      const value = target.value;
+      if (target.id === 'unit') {
+        this._role = '';
+        this._emit({ ...this._config, device_id: value, overrides: undefined });
+      } else if (target.id === 'role') {
+        this._role = value;
+        this._choices();
+      } else if (target.id === 'choice') {
+        this._emit({ ...this._config, device_id: this._result.device,
+          overrides: { ...this._config.overrides, [this._role]: value } });
+      }
+    }
+    _form(form, schema, data, labels, helper, save) {
+      form.hass = this._hass;
+      form.schema = schema;
+      form.data = data;
+      form.computeLabel = labels;
+      form.computeHelper = helper;
+      form.onValue = save;
+      if (!form.bound) {
+        form.bound = true;
+        form.addEventListener('value-changed', event => {
+          event.stopPropagation();
+          form.onValue(event.detail.value);
+        });
+      }
+    }
+    _update() {
+      if (!this._hass || !this._config) return;
+      const Card = this.cardType, form = Card.optionForm(), base = Card.getStubConfig();
+      const values = Object.fromEntries(form.schema.map(f => [f.name, this._config[f.name] ?? base[f.name]]));
+      this._form(this._el('appearance'), form.schema, values, form.computeLabel, form.computeHelper,
+        changes => this._emit({ ...this._config, ...changes }));
+      const local = Card.fields.find(f => !f.registryKey);
+      if (local) {
+        const root = this._el('external');
+        if (!root.firstChild) root.innerHTML = '<details><summary>Valgfri sensor</summary><div class="body"><ha-form id="local"></ha-form></div></details>';
+        this._form(this._el('local'), [{ name: local.key, selector: { entity: { filter: { domain: 'sensor' } } } }],
+          { [local.key]: this._config.entities?.[local.key] || '' }, () => local.label,
+          () => local.key === 'outdoor_max_24h' ? 'Velg en HA-statistikksensor med maksimum siste 24 timer for aggregatets utetemperatur. Brukes bare til kandidatvurderingen.' :
+            'Velg luftfuktighet fra en utendørssensor (%). Kan stå tom.',
+          entities => this._emit({ ...this._config, entities }));
+      }
+      const snapshot = registryFor(this._hass);
+      if (snapshot !== this._snapshot) {
+        this._snapshot = snapshot;
+        this._disabled = [];
+        this._diagnosing = false;
+        if (snapshot?.pending) snapshot.pending.then(() => {
+          if (this._snapshot === snapshot) this._draw();
+        });
+      }
+      this._draw();
+    }
+    _draw() {
+      const snap = this._snapshot, fields = this.cardType.fields, config = this._config;
+      this._result = discover(config, fields, snap, this._disabled);
+      const { device, devices, bindings, message } = this._result;
+      const missing = bindings.filter(b => !b.id);
+      if (device && snap && !snap.pending && !this._diagnosing && missing.length) {
+        this._diagnosing = true;
+        diagnosticsFor(this._hass, snap).then(rows => {
+          if (this._snapshot !== snap) return;
+          this._disabled = rows;
+          this._draw();
+        });
+      }
+      const total = bindings.length, found = total - missing.length;
+      const label = id => deviceLabel(this._hass, id);
+      const options = devices.map(id => this._option(id, label(id) + ' · ' + id.slice(-6), config.device_id)).join('');
+      const count = status => missing.filter(b => b.status === status).length;
+      const problems = ['Deaktivert','Flere treff','Mangler','Henter …'].filter(count)
+        .map(status => status + ': ' + count(status)).join(' · ');
+      const legacy = Object.keys(config.entities || {}).some(k => !fields.some(f => !f.registryKey && f.key === k))
+        || ['show_filter', 'show_system', 'show_electric'].some(key => Object.hasOwn(config, key));
+      this._el('summary').innerHTML = `
+        <div class="unit"><ha-icon icon="mdi:hvac"></ha-icon><div><div class="eyebrow">Systemair Modbus</div>
+        <h3>${device ? escape(label(device)) : 'Velg aggregat'}</h3></div></div>
+        ${devices.length > 1 || config.device_id ? `<label>Aggregat<select id="unit">
+          <option value="">${devices.length > 1 ? 'Velg aggregat …' : 'Automatisk'}</option>
+          ${config.device_id && !device ? '<option selected disabled>Lagret aggregat mangler</option>' : ''}${options}</select></label>` : ''}
+        ${device ? `<div class="meter"><div style="width:${100 * found / total}%"></div></div>
+          <div class="stats">${found} av ${total} entiteter koblet</div>
+          ${problems ? `<p class="problem">${problems}. Se Entitetskoblinger.</p>` : ''}` : `<p class="problem">${escape(message)}</p>`}
+        ${snap?.failed || snap?.diagnosticError ? '<p class="problem">Kunne ikke hente alle registerdetaljer fra Home Assistant.</p>' : ''}
+        ${legacy && device ? '<p>Kortet bruker automatisk oppsett. Fjern gamle koblinger fra YAML ved å rydde og deretter lagre kortet.</p><button id="tidy">Rydd i YAML</button>' : ''}`;
+      const rows = [...bindings].sort((a,b) => Number(!!a.id) - Number(!!b.id));
+      this._el('rows').innerHTML = !device ? escape(message) : `
+        ${count('Deaktivert') ? '<p class="problem">Aktiver ønsket entitet under Innstillinger → Enheter og tjenester → Entiteter. Filtrer på deaktiverte entiteter.</p>' : ''}
+        ${rows.map(b => `<div class="row"><span>${escape(b.field.label)}</span><em>${b.status}</em>
+        <small>${escape(b.id || b.inactive?.entity_id || b.field.registryKey)}</small>
+        ${!b.id && DIAGNOSTIC_USE[b.field.key] ? `<small>${DIAGNOSTIC_USE[b.field.key]}</small>` : ''}</div>`).join('')}`;
+      this._el('advanced').innerHTML = !device ? escape(message) : `
+        <p>Velg en annen sensor fra samme aggregat, eller velg mellom like treff. Betjening er låst til riktig funksjon.</p>
+        <label>Funksjon<select id="role"><option value="">Velg funksjon …</option>
+        ${bindings.map(b => this._option(b.field.key, b.field.label, this._role)).join('')}</select></label><div id="choices"></div>
+        ${Object.keys(config.overrides || {}).length ? '<button id="reset">Tilbakestill til automatisk</button>' : ''}`;
+      if (device) this._choices();
+    }
+    _option(value, text, selected) {
+      return `<option value="${escape(value)}" ${value === selected ? 'selected' : ''}>${escape(text)}</option>`;
+    }
+    _choices() {
+      const item = this._result.bindings.find(b => b.field.key === this._role);
+      this._el('choices').innerHTML = !item ? '' : `
+        <p>Forventet: ${escape(item.field.domain)} · ${escape(item.field.registryKey)}</p>
+        <label>Entitet<select id="choice"><option value="">Automatisk</option>
+        ${item.choices.map(e => this._option(e.entity_id, [this._hass.states?.[e.entity_id]?.attributes?.friendly_name, e.entity_id].filter(Boolean).join(' · '),
+          this._config.overrides?.[this._role])).join('')}</select></label>
+        <small style="overflow-wrap:anywhere">${escape(item.id || item.status)}</small>`;
+    }
+  }
+  if (!customElements.get('vsr300-card-editor')) customElements.define('vsr300-card-editor', Vsr300Editor);
+
   for (const [name, constructor] of [['vsr300-svg-card', Vsr300SvgCard], ['vsr300-control-card', Vsr300ControlCard], ['vsr300-explanations-card', Vsr300ExplanationsCard], ['vsr300-settings-card', Vsr300SettingsCard]]) {
     if (!customElements.get(name)) customElements.define(name, constructor);
   }

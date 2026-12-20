@@ -1,5 +1,14 @@
 # Sources and license scope
 
+## Automatic discovery — cards 2.0.0
+
+- [HA Core 2026.12.3 display and extended registry fields](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/helpers/entity_registry.py)
+  and [registry WebSocket read methods](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/config/entity_registry.py).
+- [Home Assistant frontend: card editor](https://contributors.home-assistant.io/frontend/custom-ui/card-editor/).
+- [Systemair Modbus 2.1.0 entity implementations](https://github.com/Howard0000/home-assistant-systemair-modbus/tree/v2.1.0/custom_components/systemair_modbus)
+  and an anonymised single-device registry export supplied by the maintainer.
+  The export is not distributed. Tests use synthetic IDs.
+
 ## SAVE 2.1.0 — cards 1.9.0
 
 Reference: [Howard Systemair Modbus 2.1.0](https://github.com/Howard0000/home-assistant-systemair-modbus/releases/tag/v2.1.0),

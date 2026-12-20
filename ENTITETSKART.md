@@ -1,161 +1,138 @@
-# Entitetskart – kortpakke 1.9.0
+# Entitetskart – VSR300 Cards 2.0.0
 
-Startkoblingene er eksempler fra én installasjon. Velg dine entiteter i hvert
-korts grafiske editor. Lagrede koblinger er autoritative; tømte felt blir ikke
-fylt automatisk. Ingen HA-entiteter slettes av kortpakken.
+Kortene finner Systemair Modbus 2.1.0-entiteter på valgt SAVE-aggregat. Tabellen viser
+interne nøkler, ikke entitetsnavn du skal lime inn. Ved ett aggregat holder det
+å angi korttypen. Ved flere velger du aggregat i hvert kort.
+
+**Entitetskoblinger** viser resultatet, også når en entitet er deaktivert.
+Kontroller deaktiverte entiteter i HA under Innstillinger → Enheter og tjenester →
+Entiteter. Kortet aktiverer dem ikke. «Koblet» betyr at entiteten er identifisert;
+den kan fremdeles ha tilstanden `unknown` eller `unavailable`.
+
+- Nøkler som starter med `reg_` er suffikset i integrasjonens `unique_id`
+  etter konfigurasjons-ID-en. De andre er `translation_key`. Domenet må også stemme.
+- De to lokale kildene velges under **Valgfri sensor**. De kan stå tomme.
+- Eldre Systemair-koblinger i `entities` ignoreres. Nye valg i **Avanserte innstillinger**
+  lagres i `overrides` med aggregatets `device_id`. Målesensorer må ha riktig domene
+  på samme aggregat. For betjening må også nøkkelen stemme. Ved tvetydighet uten
+  et eksplisitt valg blir koblingen tom.
+- Bruk **Tilbakestill til automatisk** for å fjerne overstyringer. **Rydd i YAML**
+  forenkler et gammelt oppsett i editoren. Lagre for å beholde endringen.
 
 ## Cockpit / SVG
 
-| Rolle | Startentitet |
-|---|---|
-| `mode` | `sensor.systemair_save_modus` |
-| `outdoor_temperature` | `sensor.systemair_save_utetemperatur` |
-| `supply_temperature` | `sensor.systemair_save_tilluftstemperatur` |
-| `extract_temperature` | `sensor.systemair_save_avtrekkstemperatur` |
-| `extract_humidity` | `sensor.systemair_save_luftfuktighet` |
-| `supply_flow` | `sensor.systemair_save_tilluft_luftmengde` |
-| `extract_flow` | `sensor.systemair_save_avkast_luftmengde` |
-| `supply_rpm` | `sensor.systemair_save_tilluftsvifte_hastighet_rpm` |
-| `extract_rpm` | `sensor.systemair_save_avtrekksvifte_hastighet_rpm` |
-| `recovery_output` | `sensor.systemair_save_varmegjenvinning` |
-| `heater_output` | `sensor.systemair_save_triac_after_manual_override` |
-| `heater_active` | `binary_sensor.loft_systemair_save_ettervarme_aktiv` |
-| `free_cooling_active` | `binary_sensor.systemair_save_frikjoling_aktiv` |
-| `countdown` | `sensor.systemair_save_countdown_mode_time` |
-| `filter_warning` | `binary_sensor.systemair_save_filtervarsel` |
-| `filter_alarm` | `binary_sensor.systemair_save_filteralarm` |
-| `alarm_a` | `binary_sensor.systemair_save_a_alarm` |
-| `alarm_b` | `binary_sensor.systemair_save_b_alarm` |
-| `alarm_c` | `binary_sensor.systemair_save_c_alarm` |
-| `outdoor_humidity` | `sensor.a4_c1_38_23_90_74_9074_humidity` |
-| `fireplace_duration` | `sensor.systemair_save_fireplace_mode_duration` |
-| `boost_duration` | `number.systemair_save_oppfriskning_varighet` |
-| `party_duration` | `number.systemair_save_party_varighet` |
-| `away_duration` | `number.systemair_save_borte_varighet` |
-| `holiday_duration` | `number.systemair_save_ferietid_varighet` |
+| Felt | Visning | Domene | Nøkkel |
+|---|---|---|---|
+| `mode` | Rapportert driftsmodus | `sensor` | `mode_status_text` |
+| `outdoor_temperature` | Utetemperatur | `sensor` | `outdoor_temperature` |
+| `supply_temperature` | Tilluftstemperatur | `sensor` | `supply_temperature` |
+| `extract_temperature` | Avtrekkstemperatur | `sensor` | `extract_temperature` |
+| `extract_humidity` | Avtrekk – luftfuktighet | `sensor` | `relative_moisture_extraction` |
+| `supply_flow` | Estimert tilluftmengde | `sensor` | `supply_air_flow_rate` |
+| `extract_flow` | Estimert avtrekksmengde | `sensor` | `exhaust_air_flow_rate` |
+| `supply_rpm` | Tilluftvifte – turtall | `sensor` | `saf_speed_rpm` |
+| `extract_rpm` | Avtrekksvifte – turtall | `sensor` | `eaf_speed_rpm` |
+| `recovery_output` | Vekslerpådrag (%) | `sensor` | `heat_recovery` |
+| `heater_output` | Ettervarmepådrag (%) | `sensor` | `triac_after_manual_override` |
+| `heater_active` | Varmefunksjon aktiv | `binary_sensor` | `heating_active` |
+| `free_cooling_active` | Frikjøling aktiv | `binary_sensor` | `free_cooling_active` |
+| `countdown` | Gjenstående modustid (sekunder) | `sensor` | `reg_countdown_mode_time` |
+| `filter_warning` | Filtervarsel | `binary_sensor` | `filter_warning_alarm` |
+| `filter_alarm` | Filteralarm | `binary_sensor` | `filter_alarm` |
+| `alarm_a` | A-alarm – samlealarm | `binary_sensor` | `a_alarm` |
+| `alarm_b` | B-alarm – samlealarm | `binary_sensor` | `b_alarm` |
+| `alarm_c` | C-alarm – samlealarm | `binary_sensor` | `c_alarm` |
+| `outdoor_humidity` | Utendørs luftfuktighet – valgfri | `sensor` | Valgfri lokal sensor |
+| `fireplace_duration` | Innstilt Ildsted-varighet (min) | `number` | `fireplace_mode_duration` |
+| `boost_duration` | Innstilt Boost-varighet (min) | `number` | `refresh_mode_duration` |
+| `party_duration` | Innstilt Party-varighet (timer) | `number` | `crowded_mode_duration` |
+| `away_duration` | Innstilt Borte-varighet (timer) | `number` | `away_mode_duration` |
+| `holiday_duration` | Innstilt Ferie-varighet (døgn) | `number` | `holiday_mode_duration` |
 
 ## Kontrollpanel
 
-| Rolle | Startentitet |
-|---|---|
-| `mode` | `sensor.systemair_save_modus` |
-| `auto_source` | `sensor.loft_systemair_save_auto_styrekilde` |
-| `mode_select` | `select.systemair_save_modusvalg` |
-| `manual_speed` | `select.systemair_save_manuell_viftehastighet` |
-| `auto_button` | `button.systemair_save_auto` |
-| `low_button` | `button.systemair_save_lav` |
-| `normal_button` | `button.systemair_save_normal` |
-| `high_button` | `button.systemair_save_hoy` |
-| `boost_button` | `button.systemair_save_boost` |
-| `party_button` | `button.systemair_save_party` |
-| `away_button` | `button.systemair_save_borte` |
-| `holiday_button` | `button.systemair_save_ferie` |
-| `countdown` | `sensor.systemair_save_countdown_mode_time` |
-| `fireplace_duration` | `number.loft_systemair_vsr_300_save_peis_varighet` (Peis – varighet) |
-| `boost_duration` | `number.systemair_save_oppfriskning_varighet` |
-| `party_duration` | `number.systemair_save_party_varighet` |
-| `away_duration` | `number.systemair_save_borte_varighet` |
-| `holiday_duration` | `number.systemair_save_ferietid_varighet` |
+| Felt | Visning | Domene | Nøkkel |
+|---|---|---|---|
+| `mode` | Rapportert driftsmodus | `sensor` | `mode_status_text` |
+| `auto_source` | Auto – rapportert styrekilde | `sensor` | `auto_mode_source` |
+| `mode_select` | Modusvalg | `select` | `mode_command` |
+| `manual_speed` | Valgt manuell viftehastighet | `select` | `manual_speed` |
+| `auto_button` | Auto-knapp | `button` | `set_auto` |
+| `low_button` | Lav-knapp | `button` | `fan_low` |
+| `normal_button` | Normal-knapp | `button` | `fan_normal` |
+| `high_button` | Høy-knapp | `button` | `fan_high` |
+| `boost_button` | Boost-knapp | `button` | `set_boost` |
+| `party_button` | Party-knapp | `button` | `set_party` |
+| `away_button` | Borte-knapp | `button` | `set_away` |
+| `holiday_button` | Ferie-knapp | `button` | `set_holiday` |
+| `countdown` | Rapportert resttid (sekunder) | `sensor` | `reg_countdown_mode_time` |
+| `fireplace_duration` | Innstilt Ildsted-varighet (min) | `number` | `fireplace_mode_duration` |
+| `boost_duration` | Innstilt Boost-varighet (min) | `number` | `refresh_mode_duration` |
+| `party_duration` | Innstilt Party-varighet (timer) | `number` | `crowded_mode_duration` |
+| `away_duration` | Innstilt Borte-varighet (timer) | `number` | `away_mode_duration` |
+| `holiday_duration` | Innstilt Ferie-varighet (døgn) | `number` | `holiday_mode_duration` |
 
 ## Status og forklaringer
 
-| Rolle | Startentitet |
-|---|---|
-| `supply_flow` | `sensor.systemair_save_tilluft_luftmengde` |
-| `extract_flow` | `sensor.systemair_save_avkast_luftmengde` |
-| `supply_temperature` | `sensor.systemair_save_tilluftstemperatur` |
-| `extract_temperature` | `sensor.systemair_save_avtrekkstemperatur` |
-| `free_cooling_active` | `binary_sensor.systemair_save_frikjoling_aktiv` |
-| `heater_active` | `binary_sensor.loft_systemair_save_ettervarme_aktiv` |
-| `heater_output` | `sensor.systemair_save_triac_after_manual_override` |
-| `mode` | `sensor.systemair_save_modus` |
-| `auto_source` | `sensor.loft_systemair_save_auto_styrekilde` |
-| `free_cooling_enabled` | `switch.systemair_save_frikjoling` |
-| `eco_enabled` | `switch.systemair_save_eco_modus` |
-| `eco_active` | `binary_sensor.loft_systemair_save_eco_aktiv` |
-| `cooker_hood_active` | `binary_sensor.systemair_save_kjokkenhette_aktiv` |
-| `supply_rpm` | `sensor.systemair_save_tilluftsvifte_hastighet_rpm` |
-| `extract_rpm` | `sensor.systemair_save_avtrekksvifte_hastighet_rpm` |
-| `outdoor_temperature` | `sensor.systemair_save_utetemperatur` |
-| `free_cooling_state` | — |
-| `free_cooling_reliable` | `binary_sensor.loft_systemair_save_frikjoling_temperaturer_palitelige` |
-| `outdoor_max_24h` | `sensor.systemair_ute_max_siste_24t` |
-| `cooling_start_hour` | `number.systemair_save_frikjoling_start_time` |
-| `cooling_start_minute` | `number.systemair_save_frikjoling_start_min` |
-| `cooling_end_hour` | `number.systemair_save_frikjoling_slutt_time` |
-| `cooling_end_minute` | `number.systemair_save_frikjoling_slutt_min` |
-| `free_cooling_day_min` | `number.systemair_save_frikjoling_dag_min_temperatur` |
-| `free_cooling_night_high` | `number.systemair_save_frikjoling_natt_hoy_grense` |
-| `free_cooling_night_low` | `number.systemair_save_frikjoling_natt_lav_grense` |
-| `free_cooling_room_cancel` | `number.systemair_save_frikjoling_rom_avbryt_temperatur` |
-| `electric_power` | `sensor.vsr300_power` |
-| `electric_energy` | `sensor.vsr300_energy` |
-| `supply_setpoint` | `number.systemair_save_tilluft_setpunkt_degc` |
-| `eco_offset` | `number.systemair_save_oko_varmeoffset` |
-| `overheat_temperature` | `sensor.systemair_save_overheat_temperature` |
-| `air_quality` | `sensor.systemair_save_luftkvalitet` |
-| `regulation_mode` | `sensor.systemair_save_regulering` |
-| `active_season` | `sensor.systemair_save_aktiv_sesong` |
-| `recovery_output` | `sensor.systemair_save_varmegjenvinning` |
-| `recovery_efficiency` | `sensor.loft_systemair_vsr_300_save_varmegjenvinning_virkningsgrad_beregnet` |
-| `exhaust_temperature` | `sensor.systemair_save_beregnet_avkasttemperatur` |
-| `legacy_triac` | `sensor.systemair_save_triac_control_signal` |
-| `legacy_eco` | `binary_sensor.systemair_save_oko_funksjon_aktiv` |
-| `pressure_guard_active` | `binary_sensor.systemair_save_trykkvakt_aktiv` |
+| Felt | Visning | Domene | Nøkkel |
+|---|---|---|---|
+| `supply_flow` | Estimert tilluftmengde | `sensor` | `supply_air_flow_rate` |
+| `extract_flow` | Estimert avtrekksmengde | `sensor` | `exhaust_air_flow_rate` |
+| `supply_temperature` | Tilluftstemperatur | `sensor` | `supply_temperature` |
+| `extract_temperature` | Avtrekkstemperatur | `sensor` | `extract_temperature` |
+| `free_cooling_active` | Frikjøling aktiv | `binary_sensor` | `free_cooling_active` |
+| `heater_active` | Varmefunksjon aktiv | `binary_sensor` | `heating_active` |
+| `heater_output` | Ettervarmepådrag (%) | `sensor` | `triac_after_manual_override` |
+| `mode` | Rapportert driftsmodus | `sensor` | `mode_status_text` |
+| `auto_source` | Auto – rapportert styrekilde | `sensor` | `auto_mode_source` |
+| `free_cooling_enabled` | Frikjøling – tillatt | `switch` | `free_cooling` |
+| `eco_enabled` | ECO – aktivert | `switch` | `eco_mode` |
+| `eco_active` | ECO – rapportert aktiv | `binary_sensor` | `eco_mode_active` |
+| `cooker_hood_active` | Kjøkkenhette – rapportert aktiv | `binary_sensor` | `cooker_hood_active` |
+| `supply_rpm` | Tilluftvifte – turtall | `sensor` | `saf_speed_rpm` |
+| `extract_rpm` | Avtrekksvifte – turtall | `sensor` | `eaf_speed_rpm` |
+| `outdoor_temperature` | Utetemperatur | `sensor` | `outdoor_temperature` |
+| `free_cooling_state` | Frikjøling – rapportert tilstand (valgfri) | `sensor` | `reg_free_cooling_state` |
+| `free_cooling_reliable` | Frikjøling – temperaturer pålitelige (valgfri) | `binary_sensor` | `free_cooling_reliable_temperatures` |
+| `outdoor_max_24h` | Utetemperatur – maks siste 24t (valgfri) | `sensor` | Valgfri lokal sensor |
+| `free_cooling_day_min` | Frikjøling – daggrense (°C, valgfri) | `number` | `free_cooling_daytime_min_temp` |
+| `free_cooling_night_high` | Frikjøling – natt høy (°C, valgfri) | `number` | `free_cooling_night_high_limit` |
+| `free_cooling_night_low` | Frikjøling – natt lav (°C, valgfri) | `number` | `free_cooling_night_low_limit` |
+| `free_cooling_room_cancel` | Frikjøling – rom avbryt (°C, valgfri) | `number` | `free_cooling_room_cancel_temp` |
+| `cooling_start_hour` | Frikjøling – start time (valgfri) | `number` | `free_cooling_start_time_h` |
+| `cooling_start_minute` | Frikjøling – start minutt (valgfri) | `number` | `free_cooling_start_time_m` |
+| `cooling_end_hour` | Frikjøling – slutt time (valgfri) | `number` | `free_cooling_end_time_h` |
+| `cooling_end_minute` | Frikjøling – slutt minutt (valgfri) | `number` | `free_cooling_end_time_m` |
+| `supply_setpoint` | Tilluftsettpunkt (valgfri) | `number` | `supply_air_setpoint` |
+| `eco_offset` | ECO – senking av ettervarmegrense (valgfri) | `number` | `eco_heat_offset` |
+| `overheat_temperature` | Overheat-temperatur (valgfri) | `sensor` | `reg_overheat_temperature` |
+| `air_quality` | Rapportert luftkvalitetsnivå (valgfri) | `sensor` | `iaq_level_text` |
+| `regulation_mode` | Reguleringstype | `sensor` | `regulation_mode_text` |
+| `active_season` | Behovsstyring – sesong | `sensor` | `active_season` |
+| `recovery_output` | Vekslerpådrag (%) | `sensor` | `heat_recovery` |
+| `recovery_efficiency` | Beregnet temperaturvirkningsgrad | `sensor` | `heat_recovery_efficiency` |
+| `exhaust_temperature` | Beregnet avkasttemperatur | `sensor` | `calculated_exhaust_temperature` |
+| `legacy_triac` | Eldre TRIAC-råsignal (IR14381) | `sensor` | `reg_triac_control_signal` |
+| `legacy_eco` | Eldre ECO-status (IR2506) | `binary_sensor` | `eco_function_active` |
+| `pressure_guard_active` | Trykkvakt – rapportert funksjon | `binary_sensor` | `pressure_guard_active` |
 
 ## Innstillinger
 
-| Rolle | Startentitet |
-|---|---|
-| `supply_setpoint` | `number.systemair_save_tilluft_setpunkt_degc` |
-| `eco_enabled` | `switch.systemair_save_eco_modus` |
-| `eco_offset` | `number.systemair_save_oko_varmeoffset` |
-| `regulation_mode` | `sensor.systemair_save_regulering` |
-| `free_cooling_enabled` | `switch.systemair_save_frikjoling` |
-| `free_cooling_active` | `binary_sensor.systemair_save_frikjoling_aktiv` |
-| `free_cooling_day_min` | `number.systemair_save_frikjoling_dag_min_temperatur` |
-| `free_cooling_night_high` | `number.systemair_save_frikjoling_natt_hoy_grense` |
-| `free_cooling_night_low` | `number.systemair_save_frikjoling_natt_lav_grense` |
-| `free_cooling_room_cancel` | `number.systemair_save_frikjoling_rom_avbryt_temperatur` |
-| `cooling_start_hour` | `number.systemair_save_frikjoling_start_time` |
-| `cooling_start_minute` | `number.systemair_save_frikjoling_start_min` |
-| `cooling_end_hour` | `number.systemair_save_frikjoling_slutt_time` |
-| `cooling_end_minute` | `number.systemair_save_frikjoling_slutt_min` |
-| `cooling_min_supply` | `select.systemair_save_frikjoling_min_tilluft` |
-| `cooling_min_extract` | `select.systemair_save_frikjoling_min_avtrekk` |
-
-## Visningsvalg og overgang
-
-Forklaringskortet har ti standardemner. `show_temperature` og `show_recovery`
-kan skjule Temperatur/Veksler. `show_pressure_guard` og `show_vacuum` er av som
-standard; et eksisterende signal beviser ikke fysisk tilkoblet utstyr.
-Innstillinger har `show_temperature` og `show_cooling`.
-
-System og update-koblingen er fjernet fra Innstillinger. Filter med fire
-kilder og `show_filter` er fjernet fra forklaringskortet. Gamle ubrukte felt
-kan ligge igjen i eldre YAML, men vises ikke eller brukes som skrivemål.
-Cockpits filterkoblinger, varsler og grafikk beholdes.
-
-Modusvarigheter bruker Kontrollpanelets eksisterende fem koblinger. Egne
-navn flyttes ikke automatisk fra et annet kort. Fra 1.8.0 støtter
-`fireplace_duration` både `number` og `sensor` i Kontrollpanel. Velg
-tallentiteten fra Systemair Modbus 2.1.0 for Lagre og Lagre og start. En
-sensorkobling gir fortsatt avlesning, Start og Lukk. Se [modusvarigheter](SETTINGS.md).
-
-Veksler krever `recovery_output` i forklaringskortet. Velg samme entitet som i
-Cockpit når begge brukes. Tom kobling, manglende entitet og utilgjengelig
-verdi skilles. 100 % er pådrag, ikke virkningsgrad. Pådrag og aktiv-status
-er ulike signaler. Klikk på verdirader åpner valgt HA-entitet.
-
-I 1.9.0 velger du også `recovery_efficiency` og `exhaust_temperature`
-under **Entitetskoblinger** i et eksisterende forklaringskort. Bruk beregnede
-verdier fra samme SAVE-enhet. Begge har attributtene `reheater_active` og
-`reheater_output_percent`. Se [Veksler](EXPLANATIONS.md#veksler).
-
-Frikjølingskandidaten beregnes i forklaringskortet fra disse kildene.
-Den tidligere `free_cooling_diagnosis`-koblingen ignoreres. Døgnmaks er fortsatt
-en lokal HA-statistikksensor; se [oppsett og overgang](FREE-COOLING.md).
-
-Fra 1.7.1 velges Kontrollpanelets `countdown` med samme kilde som Cockpit.
-Aktiv tidsstyrt modus teller ned lokalt mellom rapportene. Sendte varigheter
-merkes separat inntil HA bekrefter dem; dette endrer ingen HA-tilstand.
+| Felt | Visning | Domene | Nøkkel |
+|---|---|---|---|
+| `supply_setpoint` | Tilluftsettpunkt (valgfri) | `number` | `supply_air_setpoint` |
+| `eco_enabled` | ECO – aktivert | `switch` | `eco_mode` |
+| `eco_offset` | ECO – senking av ettervarmegrense (valgfri) | `number` | `eco_heat_offset` |
+| `regulation_mode` | Reguleringstype | `sensor` | `regulation_mode_text` |
+| `free_cooling_enabled` | Frikjøling – tillatt | `switch` | `free_cooling` |
+| `free_cooling_active` | Frikjøling aktiv | `binary_sensor` | `free_cooling_active` |
+| `free_cooling_day_min` | Frikjøling – daggrense (°C, valgfri) | `number` | `free_cooling_daytime_min_temp` |
+| `free_cooling_night_high` | Frikjøling – natt høy (°C, valgfri) | `number` | `free_cooling_night_high_limit` |
+| `free_cooling_night_low` | Frikjøling – natt lav (°C, valgfri) | `number` | `free_cooling_night_low_limit` |
+| `free_cooling_room_cancel` | Frikjøling – rom avbryt (°C, valgfri) | `number` | `free_cooling_room_cancel_temp` |
+| `cooling_start_hour` | Frikjøling – start time | `number` | `free_cooling_start_time_h` |
+| `cooling_start_minute` | Frikjøling – start minutt | `number` | `free_cooling_start_time_m` |
+| `cooling_end_hour` | Frikjøling – slutt time | `number` | `free_cooling_end_time_h` |
+| `cooling_end_minute` | Frikjøling – slutt minutt | `number` | `free_cooling_end_time_m` |
+| `cooling_min_supply` | Frikjøling – minste tilluftnivå | `select` | `free_cooling_min_saf` |
+| `cooling_min_extract` | Frikjøling – minste avtrekksnivå | `select` | `free_cooling_min_eaf` |

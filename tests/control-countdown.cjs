@@ -11,37 +11,37 @@ const defaults=JSON.parse(JSON.stringify(Control.getStubConfig()));
 const stamp=()=>new Date(now).toISOString();
 function control(){
  const c=Object.create(Control.prototype);c._renderIfReady=()=>{};c.shadowRoot={activeElement:null,querySelectorAll:()=>[]};
- c.setConfig(JSON.parse(JSON.stringify(defaults)));c._durationRole='boost_duration';c._hass={states:{},callService:async()=>{}};
+ c.setConfig(JSON.parse(JSON.stringify(defaults)));c.style={};c.hass={...require("./registry-fixture.cjs")(),states:{},callService:async()=>{}};
+ c._durationRole='boost_duration';
  for(const[role,id]of Object.entries(c.config.entities))if(id)c._hass.states[id]={entity_id:id,state:role==='mode'?'auto':role==='mode_select'?'Auto':role.endsWith('_duration')?'2':'unknown',attributes:role.endsWith('_duration')?{min:1,max:365,step:1}:{},last_updated:stamp()};
  c._hass.states[c.config.entities.countdown]={state:'60',attributes:{unit_of_measurement:'s'},last_updated:stamp()};
  return c;
 }
 function report(c,role,value){const id=c.config.entities[role];c._hass.states={...c._hass.states,[id]:{...c._hass.states[id],state:String(value),last_updated:stamp()}};}
 function fireplaceNumber(c){
- const id='number.example_peis_varighet';
- c.setConfig({...c.config,entities:{...c.config.entities,fireplace_duration:id}});
+ const id=c.config.entities.fireplace_duration;
  c._hass.states[id]={entity_id:id,state:'8.0',attributes:{min:1,max:60,step:1,unit_of_measurement:'min'}};
  c._durationRole='fireplace_duration';
  return id;
 }
 const checks=[];async function check(name,fn){await fn();checks.push(name);}
 (async()=>{
- await check('Existing Fireplace sensor stays read-only and a cleared mapping stays cleared',async()=>{
+ await check('Legacy Fireplace sensor migrates to the number; no writes when number missing',async()=>{
   const role='fireplace_duration',c=control(),calls=[];c._durationRole=role;
   c._hass.callService=async(...a)=>calls.push(a);c._render=()=>{};
-  const fireField=Control.getConfigForm().schema.find(s=>s.name==='entities').schema.find(f=>f.name===role);
-  assert.deepEqual(Array.from(fireField.selector.entity.filter.domain),['number','sensor']);
-  assert.match(c.config.entities[role],/^number\./);
+  const id=c.config.entities[role];
   const sensor='sensor.systemair_save_fireplace_mode_duration';
-  c.setConfig({...c.config,entities:{...c.config.entities,[role]:sensor}});
+  c.setConfig({entities:{[role]:sensor}});
+  assert.equal(c.config.entities[role],id);
+  const entities={...c.hass.entities};delete entities[id];
+  c.hass={...c.hass,entities};
+  assert.equal(c.config.entities[role],'');
+  c._durationRole=role;
   c._hass.states[sensor]={state:'8',attributes:{unit_of_measurement:'min'}};
   assert.doesNotMatch(c._durationPanel(),/data-number-form|data-save-start/);
   assert.match(c._durationPanel(),/data-action="fireplace"/);
   await c._commitDuration(role,true);assert.equal(calls.length,0);
   await c._activate('fireplace');assert.deepEqual(JSON.parse(JSON.stringify(calls)),[['select','select_option',{entity_id:c.config.entities.mode_select,option:'Fireplace'}]]);
-  const config={...c.config,entities:{...c.config.entities,[role]:''}};c.setConfig(config);
-  assert.equal(c.config.entities[role],'');assert.doesNotMatch(c._durationPanel(),/data-number-form/);
-  assert.throws(()=>c.setConfig({...config,entities:{...config.entities,[role]:'switch.invalid'}}),/Feil entitetstype/);
  });
  await check('Fireplace number uses HA limits, can save alone, and saves before selecting Fireplace',async()=>{
   const role='fireplace_duration',c=control(),id=fireplaceNumber(c),calls=[];let finishWrite;
@@ -122,10 +122,10 @@ const checks=[];async function check(name,fn){await fn();checks.push(name);}
   const c=control();c._drafts.boost_duration='1';await c._commitDuration('boost_duration',false);
   report(c,'boost_duration','3');assert.equal(c._sentDuration('boost_duration'),undefined);assert.equal(c._durationInput('boost_duration'),'3');
   c._drafts.boost_duration='1';await c._commitDuration('boost_duration',false);c.setConfig(JSON.parse(JSON.stringify(defaults)));assert.equal(c._sentDuration('boost_duration'),undefined);
-  const old=JSON.parse(JSON.stringify(defaults));delete old.entities.countdown;c.setConfig(old);assert.equal(c.config.entities.countdown,'');
+  const old=JSON.parse(JSON.stringify(defaults));c.setConfig(old);assert.ok(c.config.entities.countdown);
   c._durationRole='boost_duration';c._drafts.boost_duration='1';let release,calls=0;
   c._hass.callService=async()=>{calls++;await new Promise(r=>release=r);};
-  const pending=c._commitDuration('boost_duration',true);const cfg=JSON.parse(JSON.stringify(defaults));cfg.entities.boost_duration='number.other_duration';c.setConfig(cfg);release();await pending;
+  const pending=c._commitDuration('boost_duration',true);c.setConfig({device_id:'other'});release();await pending;
   assert.equal(calls,1);assert.equal(c._sentDuration('boost_duration'),undefined);assert.match(c._error,/men modusen kunne ikke startes/);
  });
  await check('One-second ticks change only visible countdown text and clean up on detach',()=>{

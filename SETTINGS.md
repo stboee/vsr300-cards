@@ -1,4 +1,4 @@
-# Innstillinger – kortpakke 1.9.0
+# Innstillinger – kortpakke 2.0.0
 
 Et valgfritt fjerde kort i samme JavaScript-pakke. Oppdater gjennom Markedsplassen eller HACS,
 last dashboardet på nytt og legg til **Systemair Innstillinger** fra kortvelgeren:
@@ -8,8 +8,7 @@ type: custom:vsr300-settings-card
 ```
 
 Et komplett eksempel finnes i [04-Innstillinger.yaml](examples/04-Innstillinger.yaml).
-Kontroller entitetskoblingene i grafisk editor. Startverdiene er eksempler fra
-referanseoppsettet. Tøm valgfrie felt som ikke brukes.
+Kortet finner alle innstillingene automatisk. Ved flere aggregater velges ett per kort.
 
 ## To temaer
 
@@ -59,11 +58,9 @@ Fra 1.7.1 viser aktiv Ildsted, Boost, Party, Borte eller Ferie en lokal
 nedtelling, med samme beregning som Cockpit. Den utvidede modusvisningen viser
 også resttiden og kan åpne resttidssensorens vanlige HA-historikk.
 
-Velg **Rapportert resttid (sekunder)** i Kontrollpanelets entitetskoblinger,
-med samme sensor som i Cockpit. Referanseinstallasjonen bruker
-`sensor.systemair_save_countdown_mode_time`. Et nytt felt fylles ikke med en
-gjettet kilde i eksisterende kort. Manglende eller utilgjengelig kilde viser
-**Resttid ukjent**. De inaktive modusene viser innstilt varighet.
+Kontrollpanel og Cockpit finner automatisk samme resttidssensor. Hvis denne er
+deaktivert eller utilgjengelig, viser kortet **Resttid ukjent**.
+De inaktive modusene viser innstilt varighet.
 
 Nedtellingen starter først når HA rapporterer en aktiv tidsstyrt modus. Den
 synkroniseres med nye resttidsrapporter og beregner forløpt tid mellom disse.
@@ -97,21 +94,10 @@ Betjeningen blokkeres gjennom hele sekvensen for å hindre doble kommandoer.
 Før start brukes fortsatt den eksisterende modusbekreftelsen. Avbryt i
 bekreftelsen sender verken varighet eller startkommando.
 
-Fra kortpakke 1.9.0 kan Ildsted redigeres som de andre tidsstyrte modusene.
-Åpne **Kontrollpanel → Entitetskoblinger → Innstilt Ildsted-varighet (min)**,
-og velg integrasjonens **Peis – varighet** (`number`, fra Systemair Modbus 2.1.0).
-Eksempel fra referanseinstallasjonen:
-`number.loft_systemair_vsr_300_save_peis_varighet`.
-Kortet leser grenser og trinn fra entiteten (1–60 minutter, trinn 1 i 2.1.0).
-
-Beholder du den gamle `sensor`-entiteten, får du fortsatt avlesning, **Start**
-og **Lukk**. Uten en tilgjengelig tallentitet med gyldige grenser kan du
-fortsatt velge **Start**, som bruker varigheten i aggregatet. Kortet finner
-eller erstatter ingen kobling automatisk. Cockpit kan fortsatt bruke den
-gamle sensoren for fremdriftslinjen; resttiden kommer fra en egen sensor.
-
-Kontroller varighetskoblingene i Kontrollpanelets editor. Eksisterende navn
-beholdes; de flyttes ikke automatisk fra andre kort. Auto/Manuell er uendret.
+Både Kontrollpanel og Cockpit finner **Peis – varighet** (number, 1–60 minutter
+i Systemair Modbus 2.1.0). Den tidligere sensorkoblingen erstattes automatisk.
+Uten tilgjengelig tallentitet med gyldige grenser kan du fortsatt velge **Start**
+dersom modusvalget er tilgjengelig. Da brukes varigheten i aggregatet.
 
 ## Fordeling og avgrensning
 
@@ -129,14 +115,8 @@ Betjening bruker bare `button.press`, `number.set_value`, `select.select_option`
 Kortet lager ingen helpers, sensorer, automasjoner eller bakgrunnspolling.
 Det finnes ingen Stopp- eller Filter byttet-knapp i pakken.
 
-Gamle System-, filter-, temperatur- og varighetskoblinger i Innstillinger kan
-bli liggende i eldre YAML, men vises ikke og kan ikke skrives fra kortet.
-Gamle Filter-koblinger i forklaringskortet er også ubrukte. De kan ryddes
-manuelt uten å slette HA-entitetene. Cockpits filterkoblinger skal beholdes.
-
-Cockpit er uendret bortsett fra versjonen. Behold gamle Service-kort til ønsket
-funksjonalitet er kontrollert i egen HA. De originale YAML-kortene og lokale
-HA-filene endres ikke av kortpakken. Huslast beregnes fortsatt i forklaringskortet.
+Rydd i YAML fjerner gamle koblinger fra editorens oppsett. Ingen HA-entiteter slettes.
+Filteralarmer vises fortsatt i Cockpit.
 
 ## English quick guide
 
@@ -146,11 +126,10 @@ Settings has two sections: temperature/ECO and free cooling. Mode durations are
 in the control card: tap a timed mode directly. Save only sends the duration;
 Save and start waits for that service before sending the mode command. Close
 sends nothing and retains drafts. Fireplace is editable with the native number
-entity (Systemair Modbus 2.1.0); a sensor binding remains read-only
-with explicit Start.
+entity (Systemair Modbus 2.1.0), now shared with Cockpit.
 Failed saves prevent Start; partial failure is explicit, without rollback.
 
-Verify entity bindings in each card. Retired System and Filter fields are
+All bindings are automatic for one SAVE unit. Retired System and Filter fields are
 ignored; Cockpit filter alarms remain available. Native limits, explicit Apply,
 error reporting and integration-owned Modbus communication are preserved.
 

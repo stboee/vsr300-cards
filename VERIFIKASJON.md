@@ -1,4 +1,35 @@
-# Verifikasjon – 1.9.0 – 2026-12-20
+# Verifikasjon – 2.0.0 – 2026-12-20
+
+## Automatisk oppsett
+
+- Kontrollert med registermetadata fra vedlikeholderens HA 2026.12.3 og
+  Systemair Modbus 2.1.0. Uttrekket hadde ett aggregat, 148 entiteter,
+  99 aktivert og 49 deaktivert. Ingen personlige registerfiler inngår i pakken.
+- I simulert frontend ga aggregat, domene og nøkkel 96 entydige koblinger:
+  Cockpit 24, Kontrollpanel 18, Status og forklaringer 38, Innstillinger 16.
+  Det er 62 forskjellige Systemair-entiteter. Valgfri uteluftfuktighet og
+  lokal døgnmaks er ikke med i tallene. Treff sier ingenting om måleverdi.
+- 91 koblinger brukte displayregisteret. Fire diagnostikksensorer (fem
+  koblinger) ble identifisert ved ett delt kall til `config/entity_registry/get_entries`.
+  Editor med manglende felt kan i tillegg lese registerlisten for å vise
+  deaktiverte entiteter. Ingen periodiske register- eller historikkoppslag.
+- Kjørt `node --check vsr300-cards.js`, `node tests/control-countdown.cjs` (10),
+  `node tests/free-cooling.cjs` (7), `node --test tests/save-210.cjs tests/discovery.cjs` (12).
+  Alle 29 bestod. Blant annet kontrollert omdøping, tvetydig treff, flere aggregater,
+  manglende valgt aggregat, avvist oppslag, forsinkede svar og gamle koblinger.
+- Chromium med simulerte HA-tjenester og registerdata: fire kort og editorer,
+  valg av aggregat, deaktivert sensor, opprydding av eldre YAML, historikkhandling,
+  tidsvalg, frakobling og retur. Kontrollerte forklaringskort ved 320/390/680 px.
+  Eksemplene er lest som YAML og kontrollert mot korttypene.
+
+## Gjenstår i Home Assistant
+
+Prøv først å åpne eksisterende Cockpit og redigeringsvinduet uten å lagre.
+Kontroller riktig aggregat, antall koblinger og gjenkjennelige verdier.
+Utprøving med HAs faktiske skjemakomponenter, installasjon via Markedsplassen,
+lagring og betjening i HA gjenstår. Ingen Modbus-test eller endring av HA er utført.
+
+## Historikk – 1.9.0 – 2026-12-20
 
 ## Grunnlag
 

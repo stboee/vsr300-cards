@@ -14,9 +14,10 @@ function fixture(type) {
   const card = Object.create(Card.prototype);
   card._renderIfReady = () => {};
   card.shadowRoot = { querySelector: () => null, querySelectorAll: () => [] };
-  card.setConfig(Card.getStubConfig());
+  card.setConfig({ ...Card.getStubConfig(), entities: { outdoor_humidity: 'sensor.outdoor' } });
   const states = {}, calls = [];
-  card._hass = { states, callService: async (...args) => { calls.push(args); } };
+  card.style = {};
+  card.hass = { ...require('./registry-fixture.cjs')(), states, callService: async (...args) => { calls.push(args); } };
   const ids = card.config.entities;
   function set(key, value, attributes = {}) {
     states[ids[key]] = { state: String(value), attributes };

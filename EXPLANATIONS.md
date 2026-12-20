@@ -1,4 +1,4 @@
-# Status og forklaringer – 1.9.0
+# Status og forklaringer – 2.0.0
 
 Det tredje kortet i samme pakke som SVG og Kontrollpanel:
 
@@ -13,7 +13,7 @@ beholder eksisterende oppsett. Et komplett eksempel ligger i
 
 ## Veksler
 
-Velg disse tre sensorene fra **samme** SAVE-aggregat i forklaringskortet:
+Kortet finner tre ulike sensorer på samme SAVE-aggregat:
 
 | Rolle | Hva vises? |
 |---|---|
@@ -21,7 +21,7 @@ Velg disse tre sensorene fra **samme** SAVE-aggregat i forklaringskortet:
 | `recovery_efficiency` | Varmegjenvinning – virkningsgrad (beregnet), fra Systemair Modbus 2.1.0. |
 | `exhaust_temperature` | Beregnet avkasttemperatur, fra samme integrasjon. |
 
-Ved oppdatering legger du selv til de to siste i **Entitetskoblinger**. Feltet
+Feltet
 viser for eksempel **100 % pådrag** og **74,9 % virkningsgrad**. Trykk for å se
 beregningsforhold, beregnet avkasttemperatur og grunnlagsverdier. Trykk på en
 rad for å åpne HA-historikken. Cockpit viser fortsatt kun pådraget.
@@ -46,17 +46,16 @@ Prikken i feltet beskriver beregningsforholdene. Forklaringen viser årsaken:
 
 ## Frikjølingskandidat i 1.7.0
 
-Kandidatvurderingen beregnes nå i kortet. Behold døgnmaks-sensoren, og velg
-alle fire tidsentiteter i tillegg til temperaturer og grenser. Rapporterte
+Kandidatvurderingen beregnes nå i kortet. Behold døgnmaks-sensoren.
+Kortet finner tider, temperaturer og grenser automatisk. Rapporterte
 statuser har prioritet. Manglende gyldig grunnlag vises som ukjent.
 Den tidligere `free_cooling_diagnosis`-koblingen ignoreres og kan fjernes.
 Se [komplett sensordefinisjon og overgang](FREE-COOLING.md).
 
 ## Oppsett
 
-Åpne kortets grafiske editor og kontroller **Entitetskoblinger**. Startverdiene
-er eksempler fra referanseinstallasjonen, også for valgfrie lokale sensorer.
-Bytt til dine entiteter og tøm valgfrie felt du ikke bruker.
+Kontroller **Entitetskoblinger** ved mangler. Under **Valgfri sensor** kan du
+angi en lokal døgnmaks. Under **Visning** finner du disse valgene:
 
 - **Vis overskrift:** på som standard for dette kortet. Tittel kan endres.
 - **Vis entitets-ID-er i forklaringene:** valgfri kildevisning under verdiene.
@@ -72,11 +71,8 @@ Filter-emnet og dets fire kildefelt er tatt ut. Filteralarmer og grafikk beholde
 uendret i Cockpit. Gamle `show_filter`-valg og Filter-koblinger i dette kortet
 brukes ikke. Ikke fjern Cockpits filterkoblinger.
 
-Veksler viser **Velg entitet** når koblingen er tom, **Entitet ikke funnet**
-ved en manglende entitet, og **Pådrag ukjent** ved en eksisterende kilde uten
-numerisk verdi. Velg samme **Vekslerpådrag (%)**-entitet som i Cockpit, hvis begge
-kort brukes. Kortene lagrer koblingene hver for seg. Eksisterende oppsett fylles
-ikke med en gjettet kilde. Null vises som 0 %, og kilden kan åpnes i HA.
+Veksler og Cockpit finner samme pådrag automatisk. Null vises som 0 %.
+Ukjente verdier erstattes ikke med null.
 
 ## Presiseringer i 1.4.0
 
@@ -93,14 +89,12 @@ funksjoner aktiveres bare når de er relevante. Eldre ECO-status og TRIAC-råsig
 vises under Teknisk grunnlag i de respektive forklaringene. Disse bruker egne
 valgbare kilder og erstatter ikke de vanlige statusene eller pådragsprosenten.
 
-Eksisterende lagrede entitetskart overstyres ikke. Nye kildefelt som mangler i et
-gammelt oppsett forblir tomme og må velges i editoren. Ingen endring av lokale
-HA-filer er nødvendig for å vise de nye integrasjonskildene.
+Fra 2.0.0 finner kortet integrasjonskildene automatisk, også i eldre kort.
 
 ## Hva kortet gjør selv
 
-De ti standardfeltene er Balanse, Frikjøling, ECO, Hette, Ettervarme,
-Elektrisk, Huslast, Auto-styring, Temperatur og Veksler. Temperatur åpner
+De ni standardfeltene er Balanse, Frikjøling, ECO, Hette, Ettervarme,
+Huslast, Auto-styring, Temperatur og Veksler. Temperatur åpner
 forklaringen Temperaturstyring. Trykkvakt og Sentralstøvsuger er valgfrie og
 skjult som standard. Entitetens tilstedeværelse beviser ikke tilkoblet utstyr. Trykk på et felt for å lese forklaringen og se relevante
 verdier. Trykk på det samme feltet igjen for å lukke teksten, eller på et annet
@@ -151,13 +145,11 @@ styrekilde, uten å oversette den til Lav/Normal/Høy.
 
 | Kilde | Bruk og begrensning |
 |---|---|
-| Målt elektrisk effekt | Egen HA-effektsensor, for eksempel fra Shelly. W og kW støttes. Uten måler vises Elektrisk som ikke tilgjengelig; en prosentverdi erstatter ikke målingen. |
-| Målt energi | Vises blant de relevante verdiene når en energisensor er valgt. Kortet beregner ikke energi fra et øyeblikksbilde av effekt. |
 | Frikjøling – rapportert tilstand | Valgfri native diagnostikk fra integrasjonen, blant annet Dagfase og Temperaturer usikre. |
 | Frikjøling – temperaturer pålitelige | Separat rapportert diagnostikk. Ukjent verdi behandles ikke som av. |
 | Frikjølingskandidat | Beregnes i kortet fra temperaturer, grenser, tid og døgnmaks. Merkes **Beregnet i kortet**. Ingen kandidat-sensor kreves. |
 | Utetemperatur – maks siste 24t | Eksisterende HA-statistikksensor til kandidatvurderingen. Kortet henter ingen historikk. Se [definisjon](FREE-COOLING.md). |
-| Frikjøling – start-/sluttime og minutt | Fire number-entiteter fra integrasjonen. Velg samme kilder som i Innstillinger. Tidsvinduet bruker HA-installasjonens tidssone. |
+| Frikjøling – start-/sluttime og minutt | Fire number-entiteter fra integrasjonen. Samme automatiske valg som i Innstillinger. Tidsvinduet bruker HA-installasjonens tidssone. |
 
 Rapportert frikjølingsaktivitet har prioritet i statusfeltet. Deretter brukes
 kjente native diagnoser, og deretter kortets kandidatvurdering. Denne er en
@@ -180,34 +172,17 @@ Behold døgnmaks-sensoren og alle øvrige funksjoner som fortsatt brukes.
 
 ## English quick guide
 
-In **Veksler**, use Heat exchanger output for `recovery_output`. Bind
-`recovery_efficiency` and `exhaust_temperature` to the two calculated sensors
-from the same unit. Tap the tile for the assessment and a row for HA history.
+**Veksler** shows exchanger output and calculated efficiency. Open the tile
+for the estimated exhaust temperature and assessment. All three sensors are
+detected on the same SAVE unit.
+
 Green means the reported conditions are favourable, amber indicates reheating
 or unequal estimated flows, and grey means insufficient data. Neither estimate
 is a direct measurement. Heating can overstate efficiency and understate exhaust
 temperature. The card uses the integration's values directly.
 
-Add **Systemair Status og forklaringer** after updating the existing HACS
-package. Configure every entity you use in the native visual editor; clear
-unused optional fields. The original topics, explanations and source readouts
-are retained from the maintainer's supplied card. Selection is local to each
-card: tap the selected tile again to close it, or use Close below the text.
-The tiles keep three columns on mobile without smaller font sizes. Version 1.3.0
-adds temperature regulation, recovery output and filter topics. Optional external
-functions default to hidden; older ECO/TRIAC signals have expandable technical rows.
-Existing saved mappings are not backfilled with installation-specific defaults.
-Tap any entity row in an explanation to open its mapped HA entity and available
-history. The label, value and optional source ID share one native button,
-including keyboard support. The explanation stays open. Missing entities have
-no action; existing unavailable entities remain inspectable. Card-local house
-load has no separate history; its underlying source rows can be opened.
-House load is calculated from native integration values. No helper,
-button-card dependency or local house-load entity is required. The optional
-24-hour maximum and measured electrical power remain external HA inputs.
-From 1.7.0 the card calculates free-cooling candidacy itself. The old candidate
-sensor is no longer used; select the four new time bindings and retain the
-24-hour maximum. See [setup and migration](FREE-COOLING.md). Check other
-consumers before removing any old helpers or templates.
-
-Filter-emnet som ble innført i 1.3.0 er fjernet fra forklaringskortet i 1.4.1.
+The card has nine standard topics. Tap a topic again to close it, or use Close.
+Tap a source row for HA history. The local house-load estimate has no separate
+history. No input_select, button-card or power meter is needed. The only optional
+external input is the 24-hour maximum for [free-cooling candidacy](FREE-COOLING.md).
+Electrical power and energy have been retired; this does not change HA sensors.

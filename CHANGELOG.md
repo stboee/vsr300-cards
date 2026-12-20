@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.0.0 — 2026-12-20
+
+- **Breaking configuration change:** discover Systemair Modbus 2.1.0 SAVE entities
+  by device, domain and integration keys. Old Systemair entries in `entities` no
+  longer pin or suppress sources. A single SAVE unit is automatic; select a device
+  in each card if several are present. Ambiguous controls are never guessed.
+- Preserve display options and explicit outdoor humidity / 24-hour maximum sensors.
+  The editor shows missing and disabled entities, supports overrides on the same
+  unit and can clean up old YAML when saved. No dashboard writes on load.
+- Use the native Fireplace duration number in both Cockpit and Control. Detect the
+  diagnostic free-cooling state separately from reported activity when available.
+- Remove measured electrical power, energy and the Electrical tile. Keep the
+  thermal house-load estimate. No HA entities are modified or removed.
+- Replace installation-specific defaults with minimal YAML examples and a key map.
+  Node tests and browser simulations are described in [VERIFIKASJON.md](VERIFIKASJON.md).
+
 ## 1.9.0 — 2026-12-20
 
 - Target Howard Systemair Modbus 2.1.0. Users of 2.0.0 should keep cards 1.8.0.

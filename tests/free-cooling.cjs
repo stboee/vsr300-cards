@@ -15,6 +15,7 @@ vm.runInNewContext(source, {
 });
 const Card = definitions.get('vsr300-explanations-card');
 const base = JSON.parse(JSON.stringify(Card.getStubConfig()));
+base.entities = { outdoor_max_24h: 'sensor.example_24h' };
 const timeRoles = ['cooling_start_hour', 'cooling_start_minute', 'cooling_end_hour', 'cooling_end_minute'];
 const temperatureRoles = ['outdoor_max_24h', 'free_cooling_day_min', 'outdoor_temperature', 'free_cooling_night_high', 'free_cooling_night_low', 'extract_temperature', 'free_cooling_room_cancel'];
 const values = {
@@ -28,7 +29,8 @@ function card(overrides = {}, config = base, zone = 'Europe/Oslo') {
   const c = Object.create(Card.prototype);
   c._renderIfReady = () => {};
   c.setConfig(JSON.parse(JSON.stringify(config)));
-  c._hass = { config: { time_zone: zone }, states: {} };
+  c.style = {};
+  c.hass = { ...require('./registry-fixture.cjs')(), config: { time_zone: zone }, states: {} };
   for (const [role, value] of Object.entries({ ...values, ...overrides })) {
     const id = c.config.entities[role];
     if (id) c._hass.states[id] = { state: value, attributes: temperatureRoles.includes(role) ? { unit_of_measurement: '°C' } : {} };
@@ -115,23 +117,21 @@ check('Reported active/disabled/unknown states and native diagnostics retain pri
     assert.equal(c._freeCooling().label, expected);
   }
 });
-check('Old candidate binding is ignored; saved mappings and input validation are retained', () => {
+check('Old candidate and stale mappings are replaced while the local maximum is retained', () => {
   assert.equal(base.entities.free_cooling_diagnosis, undefined);
   const cfg = JSON.parse(JSON.stringify(base));
   cfg.entities.free_cooling_diagnosis = 'sensor.systemair_frikjoling_kandidat';
   cfg.entities.outdoor_temperature = 'sensor.my_temperature';
   const c = card({}, cfg);
   assert.equal(c.config.entities.free_cooling_diagnosis, undefined);
-  assert.equal(c.config.entities.outdoor_temperature, 'sensor.my_temperature');
+  assert.notEqual(c.config.entities.outdoor_temperature, 'sensor.my_temperature');
+  assert.equal(c.config.entities.outdoor_max_24h, 'sensor.example_24h');
   assert.equal(c._freeCooling().label, 'Kandidat');
   for (const role of timeRoles) delete cfg.entities[role];
   const old = card({}, cfg);
-  for (const role of timeRoles) assert.equal(old.config.entities[role], '');
-  assert.equal(old._freeCooling().label, 'Ukjent');
+  for (const role of timeRoles) assert.ok(old.config.entities[role]);
+  assert.equal(old._freeCooling().label, 'Kandidat');
   assert.throws(() => card({}, { ...base, entities: [] }));
-  const fields = Card.getConfigForm().schema.find(field => field.name === 'entities').schema;
-  assert.equal(fields.some(field => field.name === 'free_cooling_diagnosis'), false);
-  for (const role of timeRoles) assert.ok(fields.some(field => field.name === role));
 });
 check('One local timer tracks minute boundaries and is cleaned up on detach', () => {
   const c = card(); c.isConnected = true;
